@@ -315,7 +315,7 @@ PanelWindow {
     }
 
     Timer {
-        interval: 3000; running: true; repeat: true; triggeredOnStart: true
+        interval: 3000; running: Style.enableLegion; repeat: true; triggeredOnStart: true
         onTriggered: {
             if (!readProfileProc.running) readProfileProc.running = true
             if (win.expanded && !fanRpmProc.running) fanRpmProc.running = true
@@ -334,7 +334,7 @@ PanelWindow {
         anchors.right: parent.right
         y: Style.gap
         width: win.expanded ? 360 : win.idleW
-        height: win.expanded ? 450 : Style.compactH
+        height: win.expanded ? (Style.enableLegion ? 450 : 360) : Style.compactH
         radius: Math.min(height / 2, 34)
         color: Style.bg
         clip: true
@@ -430,7 +430,7 @@ PanelWindow {
         View {
             active: win.expanded
             width: 360 - 32
-            height: 450 - 28
+            height: (Style.enableLegion ? 450 : 360) - 28
 
             ColumnLayout {
                 anchors.fill: parent
@@ -917,6 +917,7 @@ PanelWindow {
 
                     // ── SECTION: LEGION CONTROL ──
                     Rectangle {
+                        visible: Style.enableLegion
                         Layout.fillWidth: true
                         height: 1
                         color: Style.track
@@ -925,12 +926,14 @@ PanelWindow {
                     }
 
                     Text {
+                        visible: Style.enableLegion
                         text: "Legion Control"
                         color: Style.dim
                         font { family: Style.font; pixelSize: 11; weight: Font.DemiBold }
                     }
 
                     RowLayout {
+                        visible: Style.enableLegion
                         Layout.fillWidth: true
                         spacing: 12
 

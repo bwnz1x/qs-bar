@@ -12,6 +12,19 @@ echo -e "${BLUE}====================================================${NC}"
 echo -e "${BLUE}   Dynamic Island for Hyprland - Installer          ${NC}"
 echo -e "${BLUE}====================================================${NC}"
 
+# Parse Command Line Options
+LEGION_OPT=""
+for arg in "$@"; do
+    case "$arg" in
+        --enable-legion|--with-legion)
+            LEGION_OPT="enable"
+            ;;
+        --disable-legion|--no-legion|--without-legion)
+            LEGION_OPT="disable"
+            ;;
+    esac
+done
+
 # Detect Package Manager
 if command -v pacman &>/dev/null; then
     PKG_MANAGER="pacman"
@@ -40,7 +53,7 @@ FONTS=(
 )
 
 if [ "$PKG_MANAGER" = "pacman" ]; then
-    echo -e "\n${BLUE}[1/4] Checking system dependencies...${NC}"
+    echo -e "\n${BLUE}[1/5] Checking system dependencies...${NC}"
     MISSING_PKGS=()
 
     # Check for either Hyprland or Niri
@@ -74,7 +87,7 @@ if [ "$PKG_MANAGER" = "pacman" ]; then
 fi
 
 # 2. Deploy Configuration Files
-echo -e "\n${BLUE}[2/4] Deploying configuration files...${NC}"
+echo -e "\n${BLUE}[2/5] Deploying configuration files...${NC}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_ISLAND_DIR="$HOME/.config/quickshell/island"
 TARGET_SCRIPTS_DIR="$HOME/.config/hypr/scripts"
@@ -97,8 +110,46 @@ chmod +x "$TARGET_SCRIPTS_DIR"/*.sh
 echo -e "${GREEN}✓ Config files installed to $TARGET_ISLAND_DIR${NC}"
 echo -e "${GREEN}✓ Helper scripts installed to $TARGET_SCRIPTS_DIR${NC}"
 
-# 3. Touchpad Device Auto-Detection
-echo -e "\n${BLUE}[3/4] Checking laptop touchpad device...${NC}"
+# 3. Hardware Features & Lenovo Legion Controls
+echo -e "\n${BLUE}[3/5] Configuring Hardware Features (Lenovo Legion)...${NC}"
+IS_LEGION=false
+if grep -rni "legion" /sys/devices/virtual/dmi/id/ 2>/dev/null | grep -q "legion" || lsmod | grep -q "lenovo_wmi"; then
+    IS_LEGION=true
+fi
+
+if [ -n "$LEGION_OPT" ]; then
+    if [ "$LEGION_OPT" = "enable" ]; then
+        ENABLE_LEGION=true
+    else
+        ENABLE_LEGION=false
+    fi
+else
+    if [ "$IS_LEGION" = true ]; then
+        echo -e "${GREEN}✓ Lenovo Legion hardware detected.${NC}"
+        PROMPT_DEF="Y"
+    else
+        PROMPT_DEF="N"
+    fi
+
+    read -rp "Enable Lenovo Legion controls (Power profiles, Touchpad, Dual Fan RPM)? [${PROMPT_DEF}/$([ "$PROMPT_DEF" = "Y" ] && echo "n" || echo "y")]: " legion_choice
+    legion_choice="${legion_choice:-$PROMPT_DEF}"
+    if [[ "$legion_choice" =~ ^[Yy]$ ]]; then
+        ENABLE_LEGION=true
+    else
+        ENABLE_LEGION=false
+    fi
+fi
+
+if [ "$ENABLE_LEGION" = true ]; then
+    echo -e "${GREEN}✓ Lenovo Legion optimization enabled.${NC}"
+    sed -i "s/enableLegion:.*/enableLegion: true/" "$TARGET_ISLAND_DIR/Style.qml"
+else
+    echo -e "${YELLOW}✓ Lenovo Legion optimization disabled (standard layout).${NC}"
+    sed -i "s/enableLegion:.*/enableLegion: false/" "$TARGET_ISLAND_DIR/Style.qml"
+fi
+
+# 4. Touchpad Device Auto-Detection
+echo -e "\n${BLUE}[4/5] Checking laptop touchpad device...${NC}"
 TOUCHPAD_SCRIPT="$TARGET_SCRIPTS_DIR/touchpad-toggle.sh"
 if command -v hyprctl &>/dev/null; then
     DETECTED_TP=$(hyprctl devices -j 2>/dev/null | grep -o '"[a-zA-Z0-9_:.-]*touchpad"' | head -1 | tr -d '"' || true)
@@ -111,8 +162,8 @@ if command -v hyprctl &>/dev/null; then
     fi
 fi
 
-# 4. Instructions for Autostart
-echo -e "\n${BLUE}[4/4] Installation Complete!${NC}"
+# 5. Instructions for Autostart
+echo -e "\n${BLUE}[5/5] Installation Complete!${NC}"
 echo -e "${GREEN}====================================================${NC}"
 echo -e "To start the Dynamic Island right now, run:"
 echo -e "  ${YELLOW}qs -p ~/.config/quickshell/island${NC}"

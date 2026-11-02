@@ -22,4 +22,7 @@ Singleton {
 
     readonly property int gap: 6          // distance from the top edge
     readonly property int compactH: 36    // collapsed pill height
+
+    // Lenovo Legion laptop controls (thermal power modes, fan monitoring)
+    readonly property bool enableLegion: true
 }

@@ -57,7 +57,8 @@ The installer will:
 1. Verify system packages and fonts (with prompt to install via `pacman` if on Arch Linux).
 2. Backup any existing island configuration.
 3. Deploy QML files to `~/.config/quickshell/island/` and helper scripts to `~/.config/hypr/scripts/`.
-4. Auto-detect your touchpad's device ID and configure the touchpad toggle.
+4. Configure Lenovo Legion hardware optimizations (prompts or auto-detects; can be passed with `./install.sh --enable-legion` or `./install.sh --disable-legion`).
+5. Auto-detect your touchpad's device ID and configure the touchpad toggle.
 
 
 ## Hyprland Integration
