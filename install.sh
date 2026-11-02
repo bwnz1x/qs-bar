@@ -9,18 +9,32 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 echo -e "${BLUE}====================================================${NC}"
-echo -e "${BLUE}   Dynamic Island for Hyprland - Installer          ${NC}"
+echo -e "${BLUE}   Dynamic Island for Hyprland & Niri - Installer   ${NC}"
 echo -e "${BLUE}====================================================${NC}"
 
 # Parse Command Line Options
 LEGION_OPT=""
-for arg in "$@"; do
-    case "$arg" in
+SCALE_OPT=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
         --enable-legion|--with-legion)
             LEGION_OPT="enable"
+            shift
             ;;
         --disable-legion|--no-legion|--without-legion)
             LEGION_OPT="disable"
+            shift
+            ;;
+        --scale)
+            SCALE_OPT="$2"
+            shift 2
+            ;;
+        --scale=*)
+            SCALE_OPT="${1#*=}"
+            shift
+            ;;
+        *)
+            shift
             ;;
     esac
 done
@@ -43,6 +57,7 @@ PACKAGES=(
     "brightnessctl"
     "playerctl"
     "wireplumber"
+    "pipewire"
     "wlogout"
     "libnotify"
 )
@@ -53,7 +68,7 @@ FONTS=(
 )
 
 if [ "$PKG_MANAGER" = "pacman" ]; then
-    echo -e "\n${BLUE}[1/5] Checking system dependencies...${NC}"
+    echo -e "\n${BLUE}[1/4] Checking system dependencies...${NC}"
     MISSING_PKGS=()
 
     # Check for either Hyprland or Niri
@@ -87,7 +102,7 @@ if [ "$PKG_MANAGER" = "pacman" ]; then
 fi
 
 # 2. Deploy Configuration Files
-echo -e "\n${BLUE}[2/5] Deploying configuration files...${NC}"
+echo -e "\n${BLUE}[2/4] Deploying configuration files...${NC}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_ISLAND_DIR="$HOME/.config/quickshell/island"
 TARGET_SCRIPTS_DIR="$HOME/.config/hypr/scripts"
@@ -104,14 +119,28 @@ mkdir -p "$TARGET_SCRIPTS_DIR"
 
 # Copy files
 cp -r "$REPO_DIR/config/quickshell/island/"* "$TARGET_ISLAND_DIR/"
-cp -r "$REPO_DIR/config/hypr/scripts/"* "$TARGET_SCRIPTS_DIR/"
-chmod +x "$TARGET_SCRIPTS_DIR"/*.sh
+if [ -d "$REPO_DIR/config/hypr/scripts" ]; then
+    cp -r "$REPO_DIR/config/hypr/scripts/"* "$TARGET_SCRIPTS_DIR/"
+    chmod +x "$TARGET_SCRIPTS_DIR"/*.sh 2>/dev/null || true
+fi
 
 echo -e "${GREEN}✓ Config files installed to $TARGET_ISLAND_DIR${NC}"
 echo -e "${GREEN}✓ Helper scripts installed to $TARGET_SCRIPTS_DIR${NC}"
 
-# 3. Hardware Features & Lenovo Legion Controls
-echo -e "\n${BLUE}[3/5] Configuring Hardware Features (Lenovo Legion)...${NC}"
+# 3. UI Scaling & Hardware Features
+echo -e "\n${BLUE}[3/4] Configuring UI Scale and Hardware Features...${NC}"
+
+# UI Scale Setting
+if [ -n "$SCALE_OPT" ]; then
+    UI_SCALE="$SCALE_OPT"
+else
+    read -rp "Enter UI scale factor (e.g. 1.0, 1.25, 1.5) [1.0]: " UI_SCALE
+    UI_SCALE="${UI_SCALE:-1.0}"
+fi
+sed -i -E "s/scale:[[:space:]]*[0-9.]+/scale: $UI_SCALE/" "$TARGET_ISLAND_DIR/Style.qml"
+echo -e "${GREEN}✓ UI scale set to $UI_SCALE in Style.qml.${NC}"
+
+# Lenovo Legion Hardware Controls
 IS_LEGION=false
 if grep -rni "legion" /sys/devices/virtual/dmi/id/ 2>/dev/null | grep -q "legion" || lsmod | grep -q "lenovo_wmi"; then
     IS_LEGION=true
@@ -131,7 +160,7 @@ else
         PROMPT_DEF="N"
     fi
 
-    read -rp "Enable Lenovo Legion controls (Power profiles, Touchpad, Dual Fan RPM)? [${PROMPT_DEF}/$([ "$PROMPT_DEF" = "Y" ] && echo "n" || echo "y")]: " legion_choice
+    read -rp "Enable Lenovo Legion controls (Power profiles, Dual Fan RPM)? [${PROMPT_DEF}/$([ "$PROMPT_DEF" = "Y" ] && echo "n" || echo "y")]: " legion_choice
     legion_choice="${legion_choice:-$PROMPT_DEF}"
     if [[ "$legion_choice" =~ ^[Yy]$ ]]; then
         ENABLE_LEGION=true
@@ -148,22 +177,8 @@ else
     sed -i "s/enableLegion:.*/enableLegion: false/" "$TARGET_ISLAND_DIR/Style.qml"
 fi
 
-# 4. Touchpad Device Auto-Detection
-echo -e "\n${BLUE}[4/5] Checking laptop touchpad device...${NC}"
-TOUCHPAD_SCRIPT="$TARGET_SCRIPTS_DIR/touchpad-toggle.sh"
-if command -v hyprctl &>/dev/null; then
-    DETECTED_TP=$(hyprctl devices -j 2>/dev/null | grep -o '"[a-zA-Z0-9_:.-]*touchpad"' | head -1 | tr -d '"' || true)
-    if [ -n "$DETECTED_TP" ]; then
-        echo -e "${GREEN}✓ Detected touchpad device: $DETECTED_TP${NC}"
-        sed -i "s|DEV=\".*\"|DEV=\"$DETECTED_TP\"|" "$TOUCHPAD_SCRIPT"
-        sed -i "s|name = \\\"[^\"]*touchpad\\\"|name = \\\"$DETECTED_TP\\\"|" "$TARGET_ISLAND_DIR/ControlIsland.qml"
-    else
-        echo -e "${YELLOW}Note: No active touchpad detected, keeping default device profile.${NC}"
-    fi
-fi
-
-# 5. Instructions for Autostart
-echo -e "\n${BLUE}[5/5] Installation Complete!${NC}"
+# 4. Instructions for Autostart
+echo -e "\n${BLUE}[4/4] Installation Complete!${NC}"
 echo -e "${GREEN}====================================================${NC}"
 echo -e "To start the Dynamic Island right now, run:"
 echo -e "  ${YELLOW}qs -p ~/.config/quickshell/island${NC}"

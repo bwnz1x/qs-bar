@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
 
 PanelWindow {
     id: win
@@ -11,9 +12,9 @@ PanelWindow {
     screen: modelData
 
     anchors { top: true; right: true }
-    margins.right: 12
-    implicitWidth: 420
-    implicitHeight: 520
+    margins.right: Style.s(12)
+    implicitWidth: Style.s(420)
+    implicitHeight: Style.s(520)
     exclusiveZone: -1                     // overlay without displacing windows
     color: "transparent"
     WlrLayershell.namespace: "dynamic-island-control"
@@ -22,6 +23,59 @@ PanelWindow {
     WlrLayershell.keyboardFocus: win.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: Region { item: island }
+
+    Component.onCompleted: blReadProc.running = true
+
+    // ───────────────────────── Audio (Pipewire) ─────────────────────────
+    readonly property PwNode sink: Pipewire.defaultAudioSink
+    readonly property bool audioMuted: sink?.audio?.muted ?? false
+    readonly property real audioVolume: sink?.audio?.volume ?? 0
+
+    function volumeIcon() {
+        if (audioMuted || audioVolume <= 0) return String.fromCodePoint(0xF0581)
+        return audioVolume < 0.5 ? "\uf027" : "\uf028"
+    }
+
+    function setVolume(v) {
+        if (sink && sink.audio) {
+            sink.audio.volume = Math.max(0, Math.min(1.0, v))
+            if (audioMuted && v > 0) sink.audio.muted = false
+        }
+    }
+
+    function toggleMute() {
+        if (sink && sink.audio) {
+            sink.audio.muted = !sink.audio.muted
+        }
+    }
+
+    // ───────────────────────── Screen Brightness ─────────────────────────
+    property real brightness: 0.5
+
+    Process {
+        id: blReadProc
+        command: ["sh", "-c", "for d in /sys/class/backlight/*; do [ -d \"$d\" ] || continue; c=$(cat \"$d/brightness\" 2>/dev/null || echo 0); m=$(cat \"$d/max_brightness\" 2>/dev/null || echo 1); if [ \"$c\" -gt 0 ]; then awk -v c=\"$c\" -v m=\"$m\" 'BEGIN { print c / m }'; exit; fi; done; for d in /sys/class/backlight/*; do [ -d \"$d\" ] || continue; c=$(cat \"$d/brightness\" 2>/dev/null || echo 0); m=$(cat \"$d/max_brightness\" 2>/dev/null || echo 1); awk -v c=\"$c\" -v m=\"$m\" 'BEGIN { print c / m }'; exit; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const val = parseFloat(text.trim())
+                if (!isNaN(val)) win.brightness = Math.max(0, Math.min(1, val))
+            }
+        }
+    }
+
+    Process {
+        id: blSetProc
+        property string targetPct: "50%"
+        command: ["sh", "-c", "if [ -x $HOME/.config/hypr/scripts/backlight.sh ]; then $HOME/.config/hypr/scripts/backlight.sh " + targetPct + "; else brightnessctl set " + targetPct + "; fi"]
+        onExited: blReadProc.running = true
+    }
+
+    function setBrightness(v) {
+        const pct = Math.max(1, Math.min(100, Math.round(v * 100)))
+        win.brightness = pct / 100
+        blSetProc.targetPct = pct + "%"
+        blSetProc.running = true
+    }
 
     // ───────────────────────── State & Tab Navigation ─────────────────────────
 
@@ -288,14 +342,6 @@ PanelWindow {
         setProfileProc.running = true
     }
 
-    // Touchpad Enable/Disable state
-    property bool touchpadEnabled: true
-
-    function toggleTouchpad() {
-        win.touchpadEnabled = !win.touchpadEnabled
-        Compositor.toggleTouchpad(win.touchpadEnabled, "ftcs0038:00-2808:0106-touchpad")
-    }
-
     // Fan RPM speeds (fan1 and fan2 from lenovo_wmi_other hwmon)
     property int fan1Rpm: 0
     property int fan2Rpm: 0
@@ -319,13 +365,14 @@ PanelWindow {
         onTriggered: {
             if (!readProfileProc.running) readProfileProc.running = true
             if (win.expanded && !fanRpmProc.running) fanRpmProc.running = true
+            if (win.expanded && !blReadProc.running) blReadProc.running = true
         }
     }
 
     // ───────────────────────── Dimensions ─────────────────────────
 
     // Dynamic width based exactly on content with 28px horizontal padding (14px on each side)
-    readonly property int idleW: (typeof idleContent !== "undefined" && idleContent ? idleContent.width : 100) + 28
+    readonly property int idleW: (typeof idleContent !== "undefined" && idleContent ? idleContent.width : Style.s(100)) + Style.s(28)
 
     // ───────────────────────── The Island Frame ─────────────────────────
 
@@ -333,9 +380,9 @@ PanelWindow {
         id: island
         anchors.right: parent.right
         y: Style.gap
-        width: win.expanded ? 360 : win.idleW
-        height: win.expanded ? (Style.enableLegion ? 450 : 360) : Style.compactH
-        radius: Math.min(height / 2, 34)
+        width: win.expanded ? Style.s(360) : win.idleW
+        height: win.expanded ? (Style.enableLegion ? Style.s(450) : Style.s(360)) : Style.compactH
+        radius: Math.min(height / 2, Style.s(34))
         color: Style.bg
         clip: true
 
@@ -348,6 +395,7 @@ PanelWindow {
                     collapseTimer.stop()
                     expandTimer.restart()
                     if (win.networks.length === 0) listWifiProc.running = true
+                    if (!blReadProc.running) blReadProc.running = true
                 } else {
                     expandTimer.stop()
                     collapseTimer.restart()
@@ -429,8 +477,8 @@ PanelWindow {
         // ═════════════════════════ EXPANDED MENU ═════════════════════════
         View {
             active: win.expanded
-            width: 360 - 32
-            height: (Style.enableLegion ? 450 : 360) - 28
+            width: Style.s(360) - Style.s(32)
+            height: (Style.enableLegion ? Style.s(450) : Style.s(360)) - Style.s(28)
 
             ColumnLayout {
                 anchors.fill: parent
@@ -915,6 +963,24 @@ PanelWindow {
                         }
                     }
 
+                    // Display & Sound Capsule Sliders
+                    SliderCapsule {
+                        Layout.fillWidth: true
+                        implicitHeight: Style.s(36)
+                        value: win.brightness
+                        icon: "\uf185"
+                        onMoved: val => win.setBrightness(val)
+                    }
+
+                    SliderCapsule {
+                        Layout.fillWidth: true
+                        implicitHeight: Style.s(36)
+                        value: win.audioMuted ? 0 : win.audioVolume
+                        icon: win.volumeIcon()
+                        onMoved: val => win.setVolume(val)
+                        onIconClicked: win.toggleMute()
+                    }
+
                     // ── SECTION: LEGION CONTROL ──
                     Rectangle {
                         visible: Style.enableLegion
@@ -963,33 +1029,7 @@ PanelWindow {
                             }
                         }
 
-                        // 2. Touchpad Toggle Button
-                        Rectangle {
-                            Layout.preferredWidth: 60
-                            Layout.preferredHeight: 60
-                            radius: 14
-                            color: win.touchpadEnabled ? "#1e2e3d" : "#1c1c1e"
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 38; height: 38; radius: 19
-                                color: win.touchpadEnabled ? "#007aff" : "#2c2c2e"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "\uf245"
-                                    color: win.touchpadEnabled ? "#ffffff" : Style.dim
-                                    font { family: Style.iconFont; pixelSize: 16 }
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: win.toggleTouchpad()
-                            }
-                        }
-
-                        // 3. Fan Status Card (RPM display for Dual Fans)
+                        // 2. Fan Status Card (RPM display for Dual Fans)
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 60

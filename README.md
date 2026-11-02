@@ -21,7 +21,9 @@ My quickshell config, for Hyprland and Niri. Takes inspiration from the Apple Dy
 
 ### Right Island: Control Center & Legion Controls
 * Control for Wifi, Bluetooth, DND function, Power Options
-* Legion Control Options(for Lenovo Legion Laptop, tested on Lenovo Legion Pro 5i 16IAX10)
+* Display (brightness) and Sound (volume) capsule sliders with fluid drag/wheel controls
+* Legion Control Options (for Lenovo Legion Laptop, tested on Lenovo Legion Pro 5i 16IAX10)
+* Globally scalable UI (change `scale` in `Style.qml` or pass `--scale` to the installer)
 
 ---
 
@@ -57,8 +59,8 @@ The installer will:
 1. Verify system packages and fonts (with prompt to install via `pacman` if on Arch Linux).
 2. Backup any existing island configuration.
 3. Deploy QML files to `~/.config/quickshell/island/` and helper scripts to `~/.config/hypr/scripts/`.
-4. Configure Lenovo Legion hardware optimizations (prompts or auto-detects; can be passed with `./install.sh --enable-legion` or `./install.sh --disable-legion`).
-5. Auto-detect your touchpad's device ID and configure the touchpad toggle.
+4. Configure UI scaling (defaults to `1.0`; can be passed with `./install.sh --scale 1.25`).
+5. Configure Lenovo Legion hardware optimizations (prompts or auto-detects; can be passed with `./install.sh --enable-legion` or `./install.sh --disable-legion`).
 
 
 ## Hyprland Integration
@@ -95,9 +97,6 @@ bindl  = , XF86AudioPrev, exec, playerctl previous
 # Smart dual-GPU brightness control (Intel / Nvidia)
 bindel = , XF86MonBrightnessUp, exec, ~/.config/hypr/scripts/backlight.sh 5%+
 bindel = , XF86MonBrightnessDown, exec, ~/.config/hypr/scripts/backlight.sh 5%-
-
-# Touchpad toggle (Fn+F10)
-bindl  = , XF86TouchpadToggle, exec, ~/.config/hypr/scripts/touchpad-toggle.sh
 ```
 
 ---

@@ -169,15 +169,4 @@ Singleton {
             Hyprland.dispatch("hl.dsp.focus({ workspace = " + idx + " })")
         }
     }
-
-    function toggleTouchpad(enabled, devName) {
-        if (root.isNiri) {
-            dispatchProc.cmd = ["niri", "msg", "action", "toggle-touchpad"]
-            dispatchProc.running = true
-        } else {
-            const dev = devName || "ftcs0038:00-2808:0106-touchpad"
-            dispatchProc.cmd = ["hyprctl", "repl", "return hl.device({ name = \"" + dev + "\", enabled = " + (enabled ? "true" : "false") + " })"]
-            dispatchProc.running = true
-        }
-    }
 }

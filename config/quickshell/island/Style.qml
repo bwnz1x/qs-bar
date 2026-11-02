@@ -3,6 +3,13 @@ import QtQuick
 import Quickshell
 
 Singleton {
+    // Global UI scale factor (1.0 = standard 100%, 1.25 = 125%, 1.5 = 150%, etc.)
+    property real scale: 1.0
+
+    function s(val) {
+        return Math.round(val * scale)
+    }
+
     // picks the most Apple-looking font you have installed
     readonly property string font: {
         const f = Qt.fontFamilies()
@@ -20,8 +27,9 @@ Singleton {
     readonly property color orange: "#ff9f0a"
     readonly property color red: "#ff453a"
 
-    readonly property int gap: 6          // distance from the top edge
-    readonly property int compactH: 36    // collapsed pill height
+    readonly property int gap: s(6)          // distance from the top edge
+    readonly property int compactH: s(36)    // collapsed pill height
+    readonly property int fontSize: s(13)
 
     // Lenovo Legion laptop controls (thermal power modes, fan monitoring)
     readonly property bool enableLegion: true

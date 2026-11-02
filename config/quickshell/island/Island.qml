@@ -14,7 +14,7 @@ PanelWindow {
     screen: modelData
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: 380                       // room for the expanded island (player / dash / notifications)
+    implicitHeight: Style.s(380)                       // room for the expanded island (player / dash / notifications)
     exclusiveZone: Style.compactH + Style.gap * 2
     color: "transparent"
     WlrLayershell.namespace: "dynamic-island"
@@ -122,15 +122,15 @@ PanelWindow {
     }
 
     readonly property var sizes: ({
-        idle:          [200, Style.compactH],
-        media:         [300, Style.compactH],
-        notif:         [360, Style.compactH],
-        workspace:     [250, Style.compactH],
-        volume:        [320, 40],
-        brightness:    [320, 40],
-        player:        [430, 184],
-        dash:          [430, 150],
-        notifications: [440, 320]
+        idle:          [Style.s(200), Style.compactH],
+        media:         [Style.s(300), Style.compactH],
+        notif:         [Style.s(360), Style.compactH],
+        workspace:     [Style.s(250), Style.compactH],
+        volume:        [Style.s(320), Style.s(40)],
+        brightness:    [Style.s(320), Style.s(40)],
+        player:        [Style.s(430), Style.s(184)],
+        dash:          [Style.s(430), Style.s(150)],
+        notifications: [Style.s(440), Style.s(320)]
     })
 
     function cycleExpandedView() {
@@ -177,7 +177,7 @@ PanelWindow {
         y: Style.gap
         width: win.sizes[win.mode][0]
         height: win.sizes[win.mode][1]
-        radius: Math.min(height / 2, 40)
+        radius: Math.min(height / 2, Style.s(40))
         color: Style.bg
         clip: true
 

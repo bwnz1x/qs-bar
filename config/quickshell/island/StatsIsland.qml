@@ -12,9 +12,9 @@ PanelWindow {
     screen: modelData
 
     anchors { top: true; left: true }
-    margins.left: 12
-    implicitWidth: 400
-    implicitHeight: 240
+    margins.left: Style.s(12)
+    implicitWidth: Style.s(400)
+    implicitHeight: Style.s(240)
     exclusiveZone: -1                     // -1 = ignore the main island's reserved strip so we start at the screen top too
     color: "transparent"
     WlrLayershell.namespace: "dynamic-island-stats"
@@ -97,9 +97,9 @@ PanelWindow {
         id: island
         x: 0
         y: Style.gap
-        width: win.expanded ? 340 : 190
-        height: win.expanded ? (win.hasBattery ? 188 : 120) : Style.compactH
-        radius: Math.min(height / 2, 36)
+        width: win.expanded ? Style.s(340) : Style.s(190)
+        height: win.expanded ? (win.hasBattery ? Style.s(188) : Style.s(120)) : Style.compactH
+        radius: Math.min(height / 2, Style.s(36))
         color: Style.bg
         clip: true
 
@@ -116,7 +116,7 @@ PanelWindow {
         // ── idle ──
         View {
             active: !win.expanded
-            width: 190 - 24
+            width: Style.s(190) - Style.s(24)
             height: Style.compactH
 
             Row {
@@ -169,7 +169,7 @@ PanelWindow {
                         percent: win.batPct
                         charging: win.charging
                         color: win.batColor
-                        iconHeight: 12
+                        iconHeight: Style.s(12)
                     }
                 }
             }
@@ -178,8 +178,8 @@ PanelWindow {
         // ── expanded: three sideways bar graphs ──
         View {
             active: win.expanded
-            width: 340 - 40
-            height: island.height - 32
+            width: Style.s(340) - Style.s(40)
+            height: island.height - Style.s(32)
 
             ColumnLayout {
                 anchors.fill: parent
