@@ -63,17 +63,10 @@ PanelWindow {
         onTriggered: if (!blProc.running) blProc.running = true
     }
 
-    readonly property int wsId: Hyprland.focusedWorkspace?.id ?? 1
-    readonly property var wsList: {
-        let top = 5
-        for (const w of Hyprland.workspaces.values)
-            if (w.id > top && w.id <= 10) top = w.id
-        const out = []
-        for (let i = 1; i <= top; i++) out.push(i)
-        return out
-    }
+    readonly property int wsId: Compositor.focusedWorkspaceId
+    readonly property var wsList: Compositor.workspaceList
     function wsOccupied(id) {
-        return Hyprland.workspaces.values.some(w => w.id === id && (w.toplevels?.values?.length ?? 1) > 0)
+        return Compositor.isOccupied(id)
     }
 
     // accent colour pulled from the album art (falls back to white)
@@ -170,9 +163,9 @@ PanelWindow {
         function onMutedChanged() { win.showOsd("volume") }
     }
     Connections {
-        target: Hyprland
-        function onFocusedWorkspaceChanged() {
-            if (Hyprland.focusedMonitor?.name === win.screen?.name) win.showOsd("workspace")
+        target: Compositor
+        function onWorkspaceChanged() {
+            win.showOsd("workspace")
         }
     }
 
@@ -686,7 +679,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + dot.modelData + " })")
+                                onClicked: Compositor.focusWorkspace(dot.modelData)
                             }
                         }
                     }

@@ -1,6 +1,11 @@
 #!/bin/sh
-STATE_FILE="/tmp/hypr_touchpad_state"
+STATE_FILE="/tmp/qs_touchpad_state"
 DEV="ftcs0038:00-2808:0106-touchpad"
+
+if [ -n "$NIRI_SOCKET" ] || [ "$XDG_CURRENT_DESKTOP" = "niri" ]; then
+    niri msg action toggle-touchpad
+    exit 0
+fi
 
 # If a specific argument is passed (enable or disable), honor it
 if [ "$1" = "enable" ]; then

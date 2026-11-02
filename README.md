@@ -2,7 +2,7 @@
 
 ![Screenshot](sample/sample1.png)
 
-My quickshell config, for Hyprland. Takes on inspiration with apple dynamic island design
+My quickshell config, for Hyprland and Niri. Takes inspiration from the Apple Dynamic Island design. Auto-detects whether you are running Hyprland or Niri!
 
 ##  Features
 3 different island each with different usage
@@ -27,7 +27,7 @@ My quickshell config, for Hyprland. Takes on inspiration with apple dynamic isla
 
 ## Requirements
 
-* **Compositor:** Hyprland
+* **Compositor:** Hyprland or Niri
 * **Shell Engine:** `quickshell` (>= 0.3.0)
 * **Fonts:** `inter-font` (or SF Pro), `ttf-meslo-nerd` (or any Nerd Font with Material Design icons)
 * **System Tools:**
@@ -97,5 +97,47 @@ bindel = , XF86MonBrightnessDown, exec, ~/.config/hypr/scripts/backlight.sh 5%-
 
 # Touchpad toggle (Fn+F10)
 bindl  = , XF86TouchpadToggle, exec, ~/.config/hypr/scripts/touchpad-toggle.sh
+```
+
+---
+
+## Niri Integration
+
+### 1. Autostart
+
+Add to your `~/.config/niri/config.kdl`:
+
+**If using `uwsm`:**
+```kdl
+spawn-at-startup "uwsm" "app" "--" "qs" "-p" "~/.config/quickshell/island"
+```
+
+**If not using `uwsm`:**
+```kdl
+spawn-at-startup "qs" "-p" "~/.config/quickshell/island"
+```
+
+### 2. Keybindings
+
+Add to the `binds { ... }` block in `~/.config/niri/config.kdl`:
+
+```kdl
+// Volume & Audio controls
+XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+XF86AudioMicMute     allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+
+// Media controls
+XF86AudioPlay allow-when-locked=true { spawn "playerctl" "play-pause"; }
+XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
+XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
+
+// Brightness controls
+XF86MonBrightnessUp   allow-when-locked=true { spawn "sh" "-c" "~/.config/hypr/scripts/backlight.sh 5%+"; }
+XF86MonBrightnessDown allow-when-locked=true { spawn "sh" "-c" "~/.config/hypr/scripts/backlight.sh 5%-"; }
+
+// Touchpad toggle
+XF86TouchpadToggle { toggle-touchpad; }
 ```
 

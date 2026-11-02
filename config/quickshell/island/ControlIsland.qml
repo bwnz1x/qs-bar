@@ -291,16 +291,9 @@ PanelWindow {
     // Touchpad Enable/Disable state
     property bool touchpadEnabled: true
 
-    Process {
-        id: toggleTouchpadProc
-        property bool targetState: true
-        command: ["hyprctl", "repl", "return hl.device({ name = \"ftcs0038:00-2808:0106-touchpad\", enabled = " + (targetState ? "true" : "false") + " })"]
-    }
-
     function toggleTouchpad() {
         win.touchpadEnabled = !win.touchpadEnabled
-        toggleTouchpadProc.targetState = win.touchpadEnabled
-        toggleTouchpadProc.running = true
+        Compositor.toggleTouchpad(win.touchpadEnabled, "ftcs0038:00-2808:0106-touchpad")
     }
 
     // Fan RPM speeds (fan1 and fan2 from lenovo_wmi_other hwmon)

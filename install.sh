@@ -23,7 +23,6 @@ fi
 # 1. Dependency List
 PACKAGES=(
     "quickshell"
-    "hyprland"
     "networkmanager"
     "bluez"
     "bluez-utils"
@@ -43,6 +42,12 @@ FONTS=(
 if [ "$PKG_MANAGER" = "pacman" ]; then
     echo -e "\n${BLUE}[1/4] Checking system dependencies...${NC}"
     MISSING_PKGS=()
+
+    # Check for either Hyprland or Niri
+    if ! pacman -Qi "hyprland" &>/dev/null && ! pacman -Qi "niri" &>/dev/null && ! pacman -Qg "hyprland" &>/dev/null && ! pacman -Qg "niri" &>/dev/null; then
+        MISSING_PKGS+=("hyprland")
+    fi
+
     for pkg in "${PACKAGES[@]}"; do
         if ! pacman -Qi "$pkg" &>/dev/null && ! pacman -Qg "$pkg" &>/dev/null; then
             MISSING_PKGS+=("$pkg")
@@ -112,11 +117,16 @@ echo -e "${GREEN}====================================================${NC}"
 echo -e "To start the Dynamic Island right now, run:"
 echo -e "  ${YELLOW}qs -p ~/.config/quickshell/island${NC}"
 echo -e ""
-echo -e "To autostart on Hyprland startup:"
-echo -e "  If using ${BLUE}uwsm${NC}:"
+echo -e "To autostart on ${BLUE}Hyprland${NC}:"
+echo -e "  If using uwsm:"
 echo -e "    ${YELLOW}hl.exec_cmd(\"uwsm app -- qs -p \" .. os.getenv(\"HOME\") .. \"/.config/quickshell/island\")${NC} (Lua)"
 echo -e "    or in hyprland.conf:"
 echo -e "    ${YELLOW}exec-once = uwsm app -- qs -p ~/.config/quickshell/island${NC}"
 echo -e "  If running standard Hyprland without uwsm:"
 echo -e "    ${YELLOW}exec-once = qs -p ~/.config/quickshell/island${NC}"
+echo -e ""
+echo -e "To autostart on ${BLUE}Niri${NC} (in ~/.config/niri/config.kdl):"
+echo -e "  ${YELLOW}spawn-at-startup \"qs\" \"-p\" \"$HOME/.config/quickshell/island\"${NC}"
+echo -e "  or if using uwsm:"
+echo -e "  ${YELLOW}spawn-at-startup \"uwsm\" \"app\" \"--\" \"qs\" \"-p\" \"$HOME/.config/quickshell/island\"${NC}"
 echo -e "${GREEN}====================================================${NC}"
