@@ -12,6 +12,16 @@ Singleton {
     property bool isBannerActive: false
     property int bannerStage: 0 // 0: "New Notification", 1: summary + body scrolling
 
+    function resolveIcon(icon) {
+        if (!icon) return ""
+        if (icon.startsWith("/") || icon.startsWith("file://")) return icon
+        try {
+            return Quickshell.iconPath(icon) || ""
+        } catch (e) {
+            return ""
+        }
+    }
+
     // Grouping helper
     function getGroupedNotifications() {
         const now = new Date()
@@ -97,8 +107,8 @@ Singleton {
             const entry = {
                 id: notif.id || Date.now(),
                 appName: notif.appName || "System",
-                appIcon: notif.appIcon || "",
-                image: notif.image || "",
+                appIcon: root.resolveIcon(notif.appIcon),
+                image: root.resolveIcon(notif.image),
                 summary: notif.summary || "",
                 body: notif.body || "",
                 time: new Date(),
@@ -118,22 +128,22 @@ Singleton {
         }
     }
 
-    // Switch from stage 0 ("New Notification") to stage 1 (scrolling summary/body) after 1.4s
+    // Timer for switching between Stage 0 ("New Notification") and Stage 1 (Summary + Body)
     Timer {
         id: stageTimer
-        interval: 1400
+        interval: 1800
         onTriggered: {
             root.bannerStage = 1
         }
     }
 
-    // Total banner duration: 5.5s
+    // Total duration before banner automatically collapses back to idle
     Timer {
         id: bannerDurationTimer
-        interval: 5500
+        interval: 5000
         onTriggered: {
             root.isBannerActive = false
-            root.bannerStage = 0
+            root.currentBanner = null
         }
     }
 }

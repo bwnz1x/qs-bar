@@ -7,7 +7,9 @@ Singleton {
     property real scale: 1.0
 
     function s(val) {
-        return Math.round(val * scale)
+        if (val === 0) return 0
+        const r = Math.round(val * scale)
+        return r === 0 && val > 0 ? 1 : r
     }
 
     // picks the most Apple-looking font you have installed

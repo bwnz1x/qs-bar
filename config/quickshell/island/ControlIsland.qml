@@ -58,7 +58,11 @@ PanelWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 const val = parseFloat(text.trim())
-                if (!isNaN(val)) win.brightness = Math.max(0, Math.min(1, val))
+                if (!isNaN(val)) {
+                    // Map 1%..100% to 0..1 so that minimum brightness (1%) puts slider all the way left
+                    if (val <= 0.015) win.brightness = 0
+                    else win.brightness = Math.max(0, Math.min(1, (val - 0.01) / 0.99))
+                }
             }
         }
     }
@@ -71,8 +75,10 @@ PanelWindow {
     }
 
     function setBrightness(v) {
-        const pct = Math.max(1, Math.min(100, Math.round(v * 100)))
-        win.brightness = pct / 100
+        const clamped = Math.max(0, Math.min(1, v))
+        win.brightness = clamped
+        // When slider is all the way left (0), set hardware brightness to 1%
+        const pct = Math.max(1, Math.min(100, Math.round(1 + clamped * 99)))
         blSetProc.targetPct = pct + "%"
         blSetProc.running = true
     }

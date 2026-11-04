@@ -134,9 +134,15 @@ echo -e "\n${BLUE}[3/4] Configuring UI Scale and Hardware Features...${NC}"
 if [ -n "$SCALE_OPT" ]; then
     UI_SCALE="$SCALE_OPT"
 else
-    read -rp "Enter UI scale factor (e.g. 1.0, 1.25, 1.5) [1.0]: " UI_SCALE
+    read -rp "Enter UI scale factor (e.g. 0.8, 1.0, 1.25) [1.0]: " UI_SCALE
     UI_SCALE="${UI_SCALE:-1.0}"
 fi
+
+# Normalize leading dot if entered (e.g. .8 -> 0.8)
+if [[ "$UI_SCALE" =~ ^\.[0-9]+$ ]]; then
+    UI_SCALE="0$UI_SCALE"
+fi
+
 sed -i -E "s/scale:[[:space:]]*[0-9.]+/scale: $UI_SCALE/" "$TARGET_ISLAND_DIR/Style.qml"
 echo -e "${GREEN}✓ UI scale set to $UI_SCALE in Style.qml.${NC}"
 
