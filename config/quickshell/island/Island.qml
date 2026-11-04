@@ -220,23 +220,23 @@ PanelWindow {
         // ── idle: clock • workspace ──
         View {
             active: win.mode === "idle"
-            width: win.sizes.idle[0] - 32
+            width: win.sizes.idle[0] - Style.s(32)
             height: Style.compactH
 
             Text {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 text: Qt.formatDateTime(clock.date, "h:mm")
                 color: Style.text
-                font { family: Style.font; pixelSize: 14; weight: Font.DemiBold }
+                font { family: Style.font; pixelSize: Style.s(14); weight: Font.DemiBold }
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                spacing: 10
+                spacing: Style.s(10)
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: win.wsId
                     color: Style.dim
-                    font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                    font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
                 }
             }
         }
@@ -244,17 +244,17 @@ PanelWindow {
         // ── notification banner (on not hover) ──
         View {
             active: win.mode === "notif"
-            width: win.sizes.notif[0] - 24
+            width: win.sizes.notif[0] - Style.s(24)
             height: Style.compactH
 
             RowLayout {
                 anchors.fill: parent
-                spacing: 10
+                spacing: Style.s(10)
 
                 // App Icon or default bell
                 Item {
-                    Layout.preferredWidth: 24
-                    Layout.preferredHeight: 24
+                    Layout.preferredWidth: Style.s(24)
+                    Layout.preferredHeight: Style.s(24)
                     Layout.alignment: Qt.AlignVCenter
 
                     Image {
@@ -268,7 +268,7 @@ PanelWindow {
                         visible: !(NotificationCenter.currentBanner?.image)
                         text: "\uf0f3"
                         color: Style.orange
-                        font { family: Style.iconFont; pixelSize: 14 }
+                        font { family: Style.iconFont; pixelSize: Style.s(14) }
                     }
                 }
 
@@ -280,18 +280,18 @@ PanelWindow {
 
                     RowLayout {
                         anchors.fill: parent
-                        spacing: 6
+                        spacing: Style.s(6)
                         Text {
                             text: "New Notification"
                             color: Style.text
-                            font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                            font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                         }
                         Text {
                             text: NotificationCenter.currentBanner?.appName || ""
                             color: Style.dim
-                            font { family: Style.font; pixelSize: 11 }
+                            font { family: Style.font; pixelSize: Style.s(11) }
                         }
                     }
                 }
@@ -306,12 +306,12 @@ PanelWindow {
                     Row {
                         id: marqueeRow
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
+                        spacing: Style.s(8)
 
                         Text {
                             text: NotificationCenter.currentBanner?.summary || ""
                             color: Style.text
-                            font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                            font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -326,15 +326,15 @@ PanelWindow {
                             visible: (NotificationCenter.currentBanner?.body || "") !== ""
                             text: NotificationCenter.currentBanner?.body || ""
                             color: Style.dim
-                            font { family: Style.font; pixelSize: 12 }
+                            font { family: Style.font; pixelSize: Style.s(12) }
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
                         // Smooth marquee scroll if the text exceeds the container width
                         NumberAnimation on x {
-                            running: win.mode === "notif" && NotificationCenter.bannerStage === 1 && marqueeRow.width > (win.sizes.notif[0] - 80)
+                            running: win.mode === "notif" && NotificationCenter.bannerStage === 1 && marqueeRow.width > (win.sizes.notif[0] - Style.s(80))
                             from: 0
-                            to: -(marqueeRow.width - (win.sizes.notif[0] - 80) + 10)
+                            to: -(marqueeRow.width - (win.sizes.notif[0] - Style.s(80)) + Style.s(10))
                             duration: Math.max(2500, marqueeRow.width * 18)
                             loops: 1
                             easing.type: Easing.Linear
@@ -347,57 +347,57 @@ PanelWindow {
         // ── compact media: art • waveform ──
         View {
             active: win.mode === "media"
-            width: win.sizes.media[0] - 20
+            width: win.sizes.media[0] - Style.s(20)
             height: Style.compactH
 
             ClippingRectangle {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                width: 24; height: 24; radius: 7
+                width: Style.s(24); height: Style.s(24); radius: Style.s(7)
                 color: Style.track
                 Image {
                     anchors.fill: parent
                     source: win.player?.trackArtUrl ?? ""
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
-                    sourceSize { width: 64; height: 64 }
+                    sourceSize { width: Style.s(64); height: Style.s(64) }
                 }
             }
             Text {
                 anchors.centerIn: parent
                 text: Qt.formatDateTime(clock.date, "h:mm")
                 color: Style.text
-                font { family: Style.font; pixelSize: 14; weight: Font.DemiBold }
+                font { family: Style.font; pixelSize: Style.s(14); weight: Font.DemiBold }
             }
             Waveform {
-                anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                anchors { right: parent.right; rightMargin: Style.s(4); verticalCenter: parent.verticalCenter }
                 playing: win.playing
                 color: win.accent
-                maxH: 16
+                maxH: Style.s(16)
             }
         }
 
         // ── workspace OSD ──
         View {
             active: win.mode === "workspace"
-            width: win.sizes.workspace[0] - 36
+            width: win.sizes.workspace[0] - Style.s(36)
             height: Style.compactH
 
             Text {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 text: "Workspace " + win.wsId
                 color: Style.text
-                font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                spacing: 4
+                spacing: Style.s(4)
                 Repeater {
                     model: win.wsList.slice(0, 6)
                     delegate: Rectangle {
                         required property int modelData
                         readonly property bool on: modelData === win.wsId
                         anchors.verticalCenter: parent.verticalCenter
-                        width: on ? 14 : 6; height: 6; radius: 3
+                        width: on ? Style.s(14) : Style.s(6); height: Style.s(6); radius: Style.s(3)
                         color: on ? Style.text : win.wsOccupied(modelData) ? Style.dim : Style.track
                         Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
                     }
@@ -408,35 +408,35 @@ PanelWindow {
         // ── volume OSD ──
         View {
             active: win.mode === "volume"
-            width: win.sizes.volume[0] - 36
-            height: 40
+            width: win.sizes.volume[0] - Style.s(36)
+            height: Style.s(40)
 
             RowLayout {
                 anchors.fill: parent
-                spacing: 12
+                spacing: Style.s(12)
                 Text {
-                    Layout.preferredWidth: 20
+                    Layout.preferredWidth: Style.s(20)
                     text: win.volIcon()
                     color: win.muted ? Style.dim : Style.text
-                    font { family: Style.iconFont; pixelSize: 16 }
+                    font { family: Style.iconFont; pixelSize: Style.s(16) }
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 6; radius: 3
+                    height: Style.s(6); radius: Style.s(3)
                     color: Style.track
                     Rectangle {
-                        height: parent.height; radius: 3
+                        height: parent.height; radius: Style.s(3)
                         width: parent.width * Math.min(1, win.muted ? 0 : win.volume)
                         color: Style.text
                         Behavior on width { NumberAnimation { duration: 120 } }
                     }
                 }
                 Text {
-                    Layout.preferredWidth: 34
+                    Layout.preferredWidth: Style.s(34)
                     horizontalAlignment: Text.AlignRight
                     text: win.muted ? "Off" : Math.round(win.volume * 100)
                     color: Style.dim
-                    font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                    font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
                 }
             }
         }
@@ -444,36 +444,36 @@ PanelWindow {
         // ── brightness OSD ──
         View {
             active: win.mode === "brightness"
-            width: win.sizes.brightness[0] - 36
-            height: 40
+            width: win.sizes.brightness[0] - Style.s(36)
+            height: Style.s(40)
 
             RowLayout {
                 anchors.fill: parent
-                spacing: 12
+                spacing: Style.s(12)
                 Text {
-                    Layout.preferredWidth: 20
+                    Layout.preferredWidth: Style.s(20)
                     horizontalAlignment: Text.AlignHCenter
                     text: "\uf185"
                     color: Style.text
-                    font { family: Style.iconFont; pixelSize: 16 }
+                    font { family: Style.iconFont; pixelSize: Style.s(16) }
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 6; radius: 3
+                    height: Style.s(6); radius: Style.s(3)
                     color: Style.track
                     Rectangle {
-                        height: parent.height; radius: 3
+                        height: parent.height; radius: Style.s(3)
                         width: parent.width * win.brightness
                         color: Style.text
                         Behavior on width { NumberAnimation { duration: 120 } }
                     }
                 }
                 Text {
-                    Layout.preferredWidth: 34
+                    Layout.preferredWidth: Style.s(34)
                     horizontalAlignment: Text.AlignRight
                     text: Math.round(win.brightness * 100)
                     color: Style.dim
-                    font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                    font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
                 }
             }
         }
@@ -481,81 +481,81 @@ PanelWindow {
         // ── expanded: now playing ──
         View {
             active: win.mode === "player"
-            width: win.sizes.player[0] - 44
-            height: win.sizes.player[1] - 36
+            width: win.sizes.player[0] - Style.s(44)
+            height: win.sizes.player[1] - Style.s(36)
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 12
+                spacing: Style.s(12)
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 14
+                    spacing: Style.s(14)
 
                     ClippingRectangle {
-                        Layout.preferredWidth: 60; Layout.preferredHeight: 60
-                        radius: 14
+                        Layout.preferredWidth: Style.s(60); Layout.preferredHeight: Style.s(60)
+                        radius: Style.s(14)
                         color: Style.track
                         Image {
                             anchors.fill: parent
                             source: win.player?.trackArtUrl ?? ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            sourceSize { width: 160; height: 160 }
+                            sourceSize { width: Style.s(160); height: Style.s(160) }
                         }
                         Text {
                             anchors.centerIn: parent
                             visible: !(win.player?.trackArtUrl)
                             text: "\uf001"
                             color: Style.dim
-                            font { family: Style.iconFont; pixelSize: 22 }
+                            font { family: Style.iconFont; pixelSize: Style.s(22) }
                         }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 2
+                        spacing: Style.s(2)
                         Text {
                             Layout.fillWidth: true
                             text: win.player?.trackTitle || "Not Playing"
                             elide: Text.ElideRight
                             color: Style.text
-                            font { family: Style.font; pixelSize: 15; weight: Font.DemiBold }
+                            font { family: Style.font; pixelSize: Style.s(15); weight: Font.DemiBold }
                         }
                         Text {
                             Layout.fillWidth: true
                             text: win.player?.trackArtist || win.player?.identity || ""
                             elide: Text.ElideRight
                             color: Style.dim
-                            font { family: Style.font; pixelSize: 13 }
+                            font { family: Style.font; pixelSize: Style.s(13) }
                         }
                     }
                     Waveform {
                         Layout.alignment: Qt.AlignVCenter
                         playing: win.playing
                         color: win.accent
-                        maxH: 20
+                        maxH: Style.s(20)
                     }
                 }
 
                 // progress
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: Style.s(10)
                     visible: win.hasLen
                     Text {
-                        Layout.preferredWidth: 34
+                        Layout.preferredWidth: Style.s(34)
                         text: win.fmt(win.player?.position ?? 0)
                         color: Style.dim
-                        font { family: Style.font; pixelSize: 11; weight: Font.Medium }
+                        font { family: Style.font; pixelSize: Style.s(11); weight: Font.Medium }
                     }
                     Item {
                         Layout.fillWidth: true
-                        height: 12
+                        height: Style.s(12)
                         Rectangle {
                             id: trackBar
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width
-                            height: seek.containsMouse ? 8 : 5
+                            height: seek.containsMouse ? Style.s(8) : Style.s(5)
                             radius: height / 2
                             color: Style.track
                             Behavior on height { NumberAnimation { duration: 150 } }
@@ -575,31 +575,31 @@ PanelWindow {
                         }
                     }
                     Text {
-                        Layout.preferredWidth: 38
+                        Layout.preferredWidth: Style.s(38)
                         horizontalAlignment: Text.AlignRight
                         text: "-" + win.fmt(win.trackLen - (win.player?.position ?? 0))
                         color: Style.dim
-                        font { family: Style.font; pixelSize: 11; weight: Font.Medium }
+                        font { family: Style.font; pixelSize: Style.s(11); weight: Font.Medium }
                     }
                 }
 
                 // controls
                 Row {
                     Layout.alignment: Qt.AlignHCenter
-                    spacing: 44
+                    spacing: Style.s(44)
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "\uf048"; size: 20
+                        text: "\uf048"; size: Style.s(20)
                         onClicked: win.player?.previous()
                     }
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: win.playing ? "\uf04c" : "\uf04b"; size: 26
+                        text: win.playing ? "\uf04c" : "\uf04b"; size: Style.s(26)
                         onClicked: win.player?.togglePlaying()
                     }
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "\uf051"; size: 20
+                        text: "\uf051"; size: Style.s(20)
                         onClicked: win.player?.next()
                     }
                 }
@@ -609,12 +609,12 @@ PanelWindow {
         // ── expanded: dashboard (no media) ──
         View {
             active: win.mode === "dash"
-            width: win.sizes.dash[0] - 48
-            height: win.sizes.dash[1] - 36
+            width: win.sizes.dash[0] - Style.s(48)
+            height: win.sizes.dash[1] - Style.s(36)
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 10
+                spacing: Style.s(10)
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -623,29 +623,29 @@ PanelWindow {
                         Text {
                             text: Qt.formatDateTime(clock.date, "h:mm")
                             color: Style.text
-                            font { family: Style.font; pixelSize: 40; weight: Font.Light }
+                            font { family: Style.font; pixelSize: Style.s(40); weight: Font.Light }
                         }
                         Text {
                             text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
                             color: Style.dim
-                            font { family: Style.font; pixelSize: 13; weight: Font.Medium }
+                            font { family: Style.font; pixelSize: Style.s(13); weight: Font.Medium }
                         }
                     }
                     Item { Layout.fillWidth: true }
                     ColumnLayout {
-                        spacing: 8
+                        spacing: Style.s(8)
                         Layout.alignment: Qt.AlignVCenter
                         RowLayout {
                             Layout.alignment: Qt.AlignRight
-                            spacing: 8
+                            spacing: Style.s(8)
                             Text {
                                 text: win.muted ? "Muted" : Math.round(win.volume * 100) + "%"
                                 color: Style.text
-                                font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                                font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
                             }
                             IconButton {
-                                Layout.preferredWidth: 20
-                                text: win.volIcon(); size: 16
+                                Layout.preferredWidth: Style.s(20)
+                                text: win.volIcon(); size: Style.s(16)
                                 color: win.muted ? Style.dim : Style.text
                                 onClicked: if (win.sink) win.sink.audio.muted = !win.muted
                             }
@@ -656,14 +656,14 @@ PanelWindow {
                 // workspaces
                 Row {
                     Layout.alignment: Qt.AlignHCenter
-                    spacing: 6
+                    spacing: Style.s(6)
                     Repeater {
                         model: win.wsList
                         delegate: Rectangle {
                             id: dot
                             required property int modelData
                             readonly property bool on: modelData === win.wsId
-                            width: on ? 34 : 22; height: 22; radius: 11
+                            width: on ? Style.s(34) : Style.s(22); height: Style.s(22); radius: height / 2
                             color: on ? Style.text : dotArea.containsMouse ? "#48484a"
                                  : win.wsOccupied(modelData) ? Style.track : "#1c1c1e"
                             Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
@@ -672,7 +672,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: dot.modelData
                                 color: dot.on ? Style.bg : Style.dim
-                                font { family: Style.font; pixelSize: 11; weight: Font.DemiBold }
+                                font { family: Style.font; pixelSize: Style.s(11); weight: Font.DemiBold }
                             }
                             MouseArea {
                                 id: dotArea
@@ -690,12 +690,12 @@ PanelWindow {
         // ── expanded: notification center ──
         View {
             active: win.mode === "notifications"
-            width: win.sizes.notifications[0] - 36
-            height: win.sizes.notifications[1] - 32
+            width: win.sizes.notifications[0] - Style.s(36)
+            height: win.sizes.notifications[1] - Style.s(32)
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 10
+                spacing: Style.s(10)
 
                 // Header
                 RowLayout {
@@ -703,7 +703,7 @@ PanelWindow {
                     Text {
                         text: "Notification Center"
                         color: Style.text
-                        font { family: Style.font; pixelSize: 15; weight: Font.DemiBold }
+                        font { family: Style.font; pixelSize: Style.s(15); weight: Font.DemiBold }
                         Layout.fillWidth: true
                     }
 
@@ -711,7 +711,7 @@ PanelWindow {
                         visible: NotificationCenter.history.length > 0
                         text: "Clear All"
                         color: Style.dim
-                        font { family: Style.font; pixelSize: 11; weight: Font.Medium }
+                        font { family: Style.font; pixelSize: Style.s(11); weight: Font.Medium }
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
@@ -728,18 +728,18 @@ PanelWindow {
 
                     Column {
                         anchors.centerIn: parent
-                        spacing: 8
+                        spacing: Style.s(8)
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "\uf0f3"
                             color: Style.dim
-                            font { family: Style.iconFont; pixelSize: 28 }
+                            font { family: Style.iconFont; pixelSize: Style.s(28) }
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "No New Notifications"
                             color: Style.dim
-                            font { family: Style.font; pixelSize: 13 }
+                            font { family: Style.font; pixelSize: Style.s(13) }
                         }
                     }
                 }
@@ -750,20 +750,20 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 12
+                    spacing: Style.s(12)
                     model: NotificationCenter.getGroupedNotifications()
 
                     delegate: Column {
                         id: sectionCol
                         required property var modelData
                         width: ListView.view.width
-                        spacing: 6
+                        spacing: Style.s(6)
 
                         // Section Title: Now / Today / Yesterday / Older
                         Text {
                             text: sectionCol.modelData.sectionTitle
                             color: Style.dim
-                            font { family: Style.font; pixelSize: 11; weight: Font.Bold }
+                            font { family: Style.font; pixelSize: Style.s(11); weight: Font.Bold }
                         }
 
                         // App Groups in this Section
@@ -773,13 +773,13 @@ PanelWindow {
                                 id: appGroupCol
                                 required property var modelData
                                 width: sectionCol.width
-                                spacing: 4
+                                spacing: Style.s(4)
 
                                 // App Header
                                 Row {
-                                    spacing: 6
+                                    spacing: Style.s(6)
                                     Image {
-                                        width: 14; height: 14
+                                        width: Style.s(14); height: Style.s(14)
                                         anchors.verticalCenter: parent.verticalCenter
                                         source: appGroupCol.modelData.appIcon || ""
                                         visible: status === Image.Ready
@@ -788,7 +788,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: appGroupCol.modelData.appName
                                         color: Style.dim
-                                        font { family: Style.font; pixelSize: 11; weight: Font.DemiBold }
+                                        font { family: Style.font; pixelSize: Style.s(11); weight: Font.DemiBold }
                                     }
                                 }
 
@@ -799,28 +799,28 @@ PanelWindow {
                                         id: notifCard
                                         required property var modelData
                                         width: appGroupCol.width
-                                        height: notifCardCol.implicitHeight + 16
-                                        radius: 12
+                                        height: notifCardCol.implicitHeight + Style.s(16)
+                                        radius: Style.s(12)
                                         color: notifMa.containsMouse ? "#242426" : "#1c1c1e"
 
                                         ColumnLayout {
                                             id: notifCardCol
-                                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                                            spacing: 2
+                                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Style.s(8) }
+                                            spacing: Style.s(2)
 
                                             RowLayout {
                                                 Layout.fillWidth: true
                                                 Text {
                                                     text: notifCard.modelData.summary || "Notification"
                                                     color: Style.text
-                                                    font { family: Style.font; pixelSize: 12; weight: Font.DemiBold }
+                                                    font { family: Style.font; pixelSize: Style.s(12); weight: Font.DemiBold }
                                                     Layout.fillWidth: true
                                                     elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     text: Qt.formatDateTime(notifCard.modelData.time, "h:mm ap")
                                                     color: Style.dim
-                                                    font { family: Style.font; pixelSize: 10 }
+                                                    font { family: Style.font; pixelSize: Style.s(10) }
                                                 }
                                             }
 
@@ -828,7 +828,7 @@ PanelWindow {
                                                 visible: (notifCard.modelData.body || "") !== ""
                                                 text: notifCard.modelData.body
                                                 color: Style.dim
-                                                font { family: Style.font; pixelSize: 11 }
+                                                font { family: Style.font; pixelSize: Style.s(11) }
                                                 Layout.fillWidth: true
                                                 wrapMode: Text.Wrap
                                                 maximumLineCount: 2

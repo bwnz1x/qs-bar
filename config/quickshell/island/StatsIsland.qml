@@ -127,18 +127,18 @@ PanelWindow {
                     width: parent.width / 3; height: parent.height
                     Row {
                         anchors.centerIn: parent
-                        spacing: 8
+                        spacing: Style.s(8)
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "\uf2db"
                             color: Style.dim
-                            font { family: Style.iconFont; pixelSize: 11 }
+                            font { family: Style.iconFont; pixelSize: Style.s(11) }
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Math.round(win.memFrac * 100) + "%"
                             color: Style.text
-                            font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                            font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
                         }
                     }
                 }
@@ -146,23 +146,23 @@ PanelWindow {
                     width: parent.width / 3; height: parent.height
                     Row {
                         anchors.centerIn: parent
-                        spacing: 8
+                        spacing: Style.s(8)
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "\uf2c9"
                             color: Style.dim
-                            font { family: Style.iconFont; pixelSize: 12 }
+                            font { family: Style.iconFont; pixelSize: Style.s(12) }
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Math.round(win.cpuTemp) + "°"
                             color: Style.text
-                            font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+                            font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
                         }
                     }
                 }
                 Item {
-                    width: parent.width / 3 + 4; height: parent.height
+                    width: parent.width / 3 + Style.s(4); height: parent.height
                     BatteryIcon {
                         visible: win.hasBattery
                         anchors.centerIn: parent
@@ -183,7 +183,7 @@ PanelWindow {
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 14
+                spacing: Style.s(14)
 
                 StatBar {
                     Layout.fillWidth: true

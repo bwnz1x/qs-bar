@@ -418,19 +418,19 @@ PanelWindow {
             Row {
                 id: idleContent
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: Style.s(10)
 
                 // Wi-Fi / Ethernet Section
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
+                    spacing: Style.s(6)
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: win.ethStatus === "connected" ? "\uf796" : (win.wifiConnected ? "" : "\uf1eb")
                         visible: win.ethStatus === "connected" || !win.wifiConnected
                         color: (win.ethStatus === "connected" || win.wifiConnected) ? Style.text : Style.dim
-                        font { family: Style.iconFont; pixelSize: 13 }
+                        font { family: Style.iconFont; pixelSize: Style.s(13) }
                     }
 
                     SignalBars {
@@ -439,14 +439,14 @@ PanelWindow {
                         signalPercent: win.wifiSignal
                         activeColor: Style.text
                         inactiveColor: Style.track
-                        maxBarHeight: 12
+                        maxBarHeight: Style.s(12)
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: win.ethStatus === "connected" ? "Ethernet" : (win.wifiSsid || "Offline")
                         color: (win.ethStatus === "connected" || win.wifiConnected) ? Style.text : Style.dim
-                        font { family: Style.font; pixelSize: 12; weight: Font.Medium }
+                        font { family: Style.font; pixelSize: Style.s(12); weight: Font.Medium }
                     }
                 }
 
@@ -455,10 +455,10 @@ PanelWindow {
                     id: btRow
                     visible: win.connectedBtDevices.length > 0
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
+                    spacing: Style.s(6)
 
                     Rectangle {
-                        width: 1; height: 12
+                        width: Math.max(1, Style.s(1)); height: Style.s(12)
                         color: Style.track
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -467,14 +467,14 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "\uf293"
                         color: "#007aff"
-                        font { family: Style.iconFont; pixelSize: 13 }
+                        font { family: Style.iconFont; pixelSize: Style.s(13) }
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: win.btStatusText
                         color: Style.text
-                        font { family: Style.font; pixelSize: 12; weight: Font.Medium }
+                        font { family: Style.font; pixelSize: Style.s(12); weight: Font.Medium }
                     }
                 }
             }
@@ -488,32 +488,32 @@ PanelWindow {
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 12
+                spacing: Style.s(12)
 
                 // ── Top Navigation Tabs ──
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: Style.s(6)
 
                     // Wi-Fi Tab Button
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 30
-                        radius: 8
+                        height: Style.s(30)
+                        radius: Style.s(8)
                         color: win.activeTab === "wifi" ? "#2c2c2e" : (wTabMa.containsMouse ? "#1c1c1e" : "transparent")
                         Row {
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: Style.s(6)
                             Text {
                                 text: "\uf1eb"
                                 color: win.wifiConnected ? Style.green : Style.text
-                                font { family: Style.iconFont; pixelSize: 12 }
+                                font { family: Style.iconFont; pixelSize: Style.s(12) }
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 text: "Wi-Fi"
                                 color: win.activeTab === "wifi" ? Style.text : Style.dim
-                                font { family: Style.font; pixelSize: 12; weight: win.activeTab === "wifi" ? Font.DemiBold : Font.Normal }
+                                font { family: Style.font; pixelSize: Style.s(12); weight: win.activeTab === "wifi" ? Font.DemiBold : Font.Normal }
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -529,22 +529,22 @@ PanelWindow {
                     // Bluetooth Tab Button
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 30
-                        radius: 8
+                        height: Style.s(30)
+                        radius: Style.s(8)
                         color: win.activeTab === "bluetooth" ? "#2c2c2e" : (bTabMa.containsMouse ? "#1c1c1e" : "transparent")
                         Row {
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: Style.s(6)
                             Text {
                                 text: "\uf293"
                                 color: win.btEnabled ? "#007aff" : Style.dim
-                                font { family: Style.iconFont; pixelSize: 12 }
+                                font { family: Style.iconFont; pixelSize: Style.s(12) }
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 text: "Bluetooth"
                                 color: win.activeTab === "bluetooth" ? Style.text : Style.dim
-                                font { family: Style.font; pixelSize: 12; weight: win.activeTab === "bluetooth" ? Font.DemiBold : Font.Normal }
+                                font { family: Style.font; pixelSize: Style.s(12); weight: win.activeTab === "bluetooth" ? Font.DemiBold : Font.Normal }
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -560,22 +560,22 @@ PanelWindow {
                     // Actions Tab Button
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 30
-                        radius: 8
+                        height: Style.s(30)
+                        radius: Style.s(8)
                         color: win.activeTab === "actions" ? "#2c2c2e" : (aTabMa.containsMouse ? "#1c1c1e" : "transparent")
                         Row {
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: Style.s(6)
                             Text {
                                 text: "\uf013"
                                 color: Style.text
-                                font { family: Style.iconFont; pixelSize: 12 }
+                                font { family: Style.iconFont; pixelSize: Style.s(12) }
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
                                 text: "Controls"
                                 color: win.activeTab === "actions" ? Style.text : Style.dim
-                                font { family: Style.font; pixelSize: 12; weight: win.activeTab === "actions" ? Font.DemiBold : Font.Normal }
+                                font { family: Style.font; pixelSize: Style.s(12); weight: win.activeTab === "actions" ? Font.DemiBold : Font.Normal }
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -591,7 +591,7 @@ PanelWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 1
+                    height: Math.max(1, Style.s(1))
                     color: Style.track
                 }
 
@@ -600,19 +600,19 @@ PanelWindow {
                     visible: win.activeTab === "wifi"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 8
+                    spacing: Style.s(8)
 
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
                             text: "Available Networks"
                             color: Style.dim
-                            font { family: Style.font; pixelSize: 11; weight: Font.DemiBold }
+                            font { family: Style.font; pixelSize: Style.s(11); weight: Font.DemiBold }
                             Layout.fillWidth: true
                         }
                         IconButton {
                             text: "\uf021"
-                            size: 13
+                            size: Style.s(13)
                             color: win.wifiScanning ? Style.green : Style.dim
                             onClicked: win.scanWifi()
                         }
@@ -622,38 +622,38 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
-                        spacing: 4
+                        spacing: Style.s(4)
                         model: win.networks
 
                         delegate: Column {
                             id: netItem
                             required property var modelData
                             width: ListView.view.width
-                            spacing: 3
+                            spacing: Style.s(3)
 
                             Rectangle {
                                 width: parent.width
-                                height: 36
-                                radius: 8
+                                height: Style.s(36)
+                                radius: Style.s(8)
                                 color: netItem.modelData.active ? "#25342a" : (netMa.containsMouse ? "#1c1c1e" : "transparent")
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 8; anchors.rightMargin: 8
-                                    spacing: 8
+                                    anchors.leftMargin: Style.s(8); anchors.rightMargin: Style.s(8)
+                                    spacing: Style.s(8)
 
                                     SignalBars {
                                         signalPercent: netItem.modelData.signal
                                         activeColor: netItem.modelData.active ? Style.green : Style.text
                                         inactiveColor: Style.track
-                                        maxBarHeight: 11
+                                        maxBarHeight: Style.s(11)
                                     }
 
                                     Text {
                                         Layout.fillWidth: true
                                         text: netItem.modelData.ssid
                                         color: netItem.modelData.active ? Style.green : Style.text
-                                        font { family: Style.font; pixelSize: 12; weight: netItem.modelData.active ? Font.DemiBold : Font.Normal }
+                                        font { family: Style.font; pixelSize: Style.s(12); weight: netItem.modelData.active ? Font.DemiBold : Font.Normal }
                                         elide: Text.ElideRight
                                     }
 
@@ -661,14 +661,14 @@ PanelWindow {
                                         visible: win.savedSsids.indexOf(netItem.modelData.ssid) >= 0
                                         text: "Saved"
                                         color: Style.dim
-                                        font { family: Style.font; pixelSize: 10 }
+                                        font { family: Style.font; pixelSize: Style.s(10) }
                                     }
 
                                     Text {
                                         visible: netItem.modelData.secure
                                         text: "\uf023"
                                         color: Style.dim
-                                        font { family: Style.iconFont; pixelSize: 11 }
+                                        font { family: Style.iconFont; pixelSize: Style.s(11) }
                                     }
                                 }
 
@@ -680,7 +680,7 @@ PanelWindow {
                                     onClicked: {
                                         if (netItem.modelData.active) return
                                         if (win.pendingSsid === netItem.modelData.ssid) {
-                                            win.pendingSsid = ""
+                                             win.pendingSsid = ""
                                         } else {
                                             // saved profile connects directly; if that fails on a
                                             // secured network the password prompt is shown
@@ -695,8 +695,8 @@ PanelWindow {
                             Rectangle {
                                 visible: win.pendingSsid === netItem.modelData.ssid
                                 width: parent.width
-                                height: 34
-                                radius: 6
+                                height: Style.s(34)
+                                radius: Style.s(6)
                                 color: "#22ffffff"
                                 onVisibleChanged: if (visible) focusTimer.restart()
                                 Timer { id: focusTimer; interval: 80; onTriggered: pwInput.forceActiveFocus() }
@@ -704,14 +704,14 @@ PanelWindow {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 8; anchors.rightMargin: 6
+                                    anchors.leftMargin: Style.s(8); anchors.rightMargin: Style.s(6)
 
                                     TextInput {
                                         id: pwInput
                                         Layout.fillWidth: true
                                         echoMode: TextInput.Password
                                         color: Style.text
-                                        font { family: Style.font; pixelSize: 12 }
+                                        font { family: Style.font; pixelSize: Style.s(12) }
                                         selectByMouse: true
                                         onAccepted: win.connectToWifi(netItem.modelData.ssid, text)
                                         Keys.onEscapePressed: win.pendingSsid = ""
@@ -726,7 +726,7 @@ PanelWindow {
 
                                     IconButton {
                                         text: "\uf00c"
-                                        size: 13
+                                        size: Style.s(13)
                                         color: Style.green
                                         onClicked: win.connectToWifi(netItem.modelData.ssid, pwInput.text)
                                     }
@@ -739,7 +739,7 @@ PanelWindow {
                         visible: win.wifiMessage !== ""
                         text: win.wifiMessage
                         color: Style.orange
-                        font { family: Style.font; pixelSize: 11 }
+                        font { family: Style.font; pixelSize: Style.s(11) }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -750,14 +750,14 @@ PanelWindow {
                     visible: win.activeTab === "bluetooth"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 8
+                    spacing: Style.s(8)
 
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
                             text: !win.btEnabled ? "Bluetooth is Off" : (win.btScanning ? "Scanning for devices..." : "Bluetooth Devices")
                             color: Style.dim
-                            font { family: Style.font; pixelSize: 11; weight: Font.DemiBold }
+                            font { family: Style.font; pixelSize: Style.s(11); weight: Font.DemiBold }
                             Layout.fillWidth: true
                         }
 
@@ -765,7 +765,7 @@ PanelWindow {
                         IconButton {
                             visible: win.btEnabled
                             text: "\uf002"
-                            size: 13
+                            size: Style.s(13)
                             color: win.btScanning ? Style.green : Style.dim
                             onClicked: win.toggleBtScan()
                         }
@@ -776,7 +776,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
-                        spacing: 4
+                        spacing: Style.s(4)
                         // When scanning: display discovered devices only (clearing paired/connected to give space)
                         // When not scanning: display connected first, followed by paired
                         model: win.btScanning ? win.discoveredBtDevices : win.connectedBtDevices.concat(win.pairedBtDevices)
@@ -785,19 +785,19 @@ PanelWindow {
                             id: btItem
                             required property var modelData
                             width: ListView.view.width
-                            height: 40
-                            radius: 8
+                            height: Style.s(40)
+                            radius: Style.s(8)
                             color: modelData.connected ? "#1e2e3d" : (btMa.containsMouse ? "#1c1c1e" : "transparent")
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 8; anchors.rightMargin: 8
-                                spacing: 10
+                                anchors.leftMargin: Style.s(8); anchors.rightMargin: Style.s(8)
+                                spacing: Style.s(10)
 
                                 Text {
                                     text: "\uf293"
                                     color: btItem.modelData.connected ? "#007aff" : Style.dim
-                                    font { family: Style.iconFont; pixelSize: 14 }
+                                    font { family: Style.iconFont; pixelSize: Style.s(14) }
                                 }
 
                                 ColumnLayout {
@@ -807,13 +807,13 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         text: btItem.modelData.name || btItem.modelData.address
                                         color: btItem.modelData.connected ? "#007aff" : Style.text
-                                        font { family: Style.font; pixelSize: 12; weight: btItem.modelData.connected ? Font.DemiBold : Font.Normal }
+                                        font { family: Style.font; pixelSize: Style.s(12); weight: btItem.modelData.connected ? Font.DemiBold : Font.Normal }
                                         elide: Text.ElideRight
                                     }
                                     Text {
                                         text: btItem.modelData.connected ? "Connected" : (btItem.modelData.paired ? "Paired" : "Discovered")
                                         color: Style.dim
-                                        font { family: Style.font; pixelSize: 10 }
+                                        font { family: Style.font; pixelSize: Style.s(10) }
                                     }
                                 }
 
@@ -821,7 +821,7 @@ PanelWindow {
                                     visible: btItem.modelData.batteryAvailable
                                     text: Math.round(btItem.modelData.battery * 100) + "%"
                                     color: Style.dim
-                                    font { family: Style.font; pixelSize: 11 }
+                                    font { family: Style.font; pixelSize: Style.s(11) }
                                 }
                             }
 
@@ -841,29 +841,29 @@ PanelWindow {
                     visible: win.activeTab === "actions"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 12
+                    spacing: Style.s(12)
 
                     Text {
                         text: "Quick Controls"
                         color: Style.dim
-                        font { family: Style.font; pixelSize: 11; weight: Font.DemiBold }
+                        font { family: Style.font; pixelSize: Style.s(11); weight: Font.DemiBold }
                     }
 
                     // Single horizontal row of 4 Action Buttons (Apple Control Center style)
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: Style.s(10)
 
                         // Wi-Fi Toggle Button
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: width
-                            radius: 16
+                            radius: Style.s(16)
                             color: win.wifiConnected ? "#243328" : "#1c1c1e"
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: Math.min(42, parent.width - 16)
+                                width: Math.min(Style.s(42), parent.width - Style.s(16))
                                 height: width
                                 radius: width / 2
                                 color: win.wifiConnected ? Style.green : "#2c2c2e"
@@ -871,7 +871,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "\uf1eb"
                                     color: win.wifiConnected ? "#000000" : Style.text
-                                    font { family: Style.iconFont; pixelSize: 16 }
+                                    font { family: Style.iconFont; pixelSize: Style.s(16) }
                                 }
                             }
                             MouseArea {
@@ -888,12 +888,12 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: width
-                            radius: 16
+                            radius: Style.s(16)
                             color: win.btEnabled ? "#1a2c3d" : "#1c1c1e"
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: Math.min(42, parent.width - 16)
+                                width: Math.min(Style.s(42), parent.width - Style.s(16))
                                 height: width
                                 radius: width / 2
                                 color: win.btEnabled ? "#007aff" : "#2c2c2e"
@@ -901,7 +901,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "\uf293"
                                     color: win.btEnabled ? "#ffffff" : Style.text
-                                    font { family: Style.iconFont; pixelSize: 16 }
+                                    font { family: Style.iconFont; pixelSize: Style.s(16) }
                                 }
                             }
                             MouseArea {
@@ -915,12 +915,12 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: width
-                            radius: 16
+                            radius: Style.s(16)
                             color: win.dndEnabled ? "#3a2b16" : "#1c1c1e"
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: Math.min(42, parent.width - 16)
+                                width: Math.min(Style.s(42), parent.width - Style.s(16))
                                 height: width
                                 radius: width / 2
                                 color: win.dndEnabled ? Style.orange : "#2c2c2e"
@@ -928,7 +928,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "\uf1f6"
                                     color: win.dndEnabled ? "#000000" : Style.text
-                                    font { family: Style.iconFont; pixelSize: 16 }
+                                    font { family: Style.iconFont; pixelSize: Style.s(16) }
                                 }
                             }
                             MouseArea {
@@ -942,12 +942,12 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: width
-                            radius: 16
+                            radius: Style.s(16)
                             color: "#1c1c1e"
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: Math.min(42, parent.width - 16)
+                                width: Math.min(Style.s(42), parent.width - Style.s(16))
                                 height: width
                                 radius: width / 2
                                 color: "#2c2c2e"
@@ -955,7 +955,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "\uf011"
                                     color: Style.red
-                                    font { family: Style.iconFont; pixelSize: 16 }
+                                    font { family: Style.iconFont; pixelSize: Style.s(16) }
                                 }
                             }
                             MouseArea {
@@ -991,41 +991,41 @@ PanelWindow {
                     Rectangle {
                         visible: Style.enableLegion
                         Layout.fillWidth: true
-                        height: 1
+                        height: Math.max(1, Style.s(1))
                         color: Style.track
-                        Layout.topMargin: 4
-                        Layout.bottomMargin: 2
+                        Layout.topMargin: Style.s(4)
+                        Layout.bottomMargin: Style.s(2)
                     }
 
                     Text {
                         visible: Style.enableLegion
                         text: "Legion Control"
                         color: Style.dim
-                        font { family: Style.font; pixelSize: 11; weight: Font.DemiBold }
+                        font { family: Style.font; pixelSize: Style.s(11); weight: Font.DemiBold }
                     }
 
                     RowLayout {
                         visible: Style.enableLegion
                         Layout.fillWidth: true
-                        spacing: 12
+                        spacing: Style.s(12)
 
                         // 1. Power Mode Selection Button (Quiet = Blue, Balanced = White, Performance = Red)
                         Rectangle {
-                            Layout.preferredWidth: 60
-                            Layout.preferredHeight: 60
-                            radius: 14
+                            Layout.preferredWidth: Style.s(60)
+                            Layout.preferredHeight: Style.s(60)
+                            radius: Style.s(14)
                             color: win.legionPowerProfile === "power-saver" ? "#14253d" : (win.legionPowerProfile === "performance" ? "#3b1e1e" : "#2a2a2c")
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: 38; height: 38; radius: 19
+                                width: Style.s(38); height: Style.s(38); radius: height / 2
                                 color: win.legionPowerProfile === "power-saver" ? "#0a84ff" : (win.legionPowerProfile === "performance" ? Style.red : "#ffffff")
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "\uf0e7"
                                     color: win.legionPowerProfile === "balanced" ? "#000000" : "#ffffff"
-                                    font { family: Style.iconFont; pixelSize: 16 }
+                                    font { family: Style.iconFont; pixelSize: Style.s(16) }
                                 }
                             }
                             MouseArea {
@@ -1038,35 +1038,35 @@ PanelWindow {
                         // 2. Fan Status Card (RPM display for Dual Fans)
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 60
-                            radius: 14
+                            Layout.preferredHeight: Style.s(60)
+                            radius: Style.s(14)
                             color: "#1c1c1e"
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12; anchors.rightMargin: 12
-                                spacing: 10
+                                anchors.leftMargin: Style.s(12); anchors.rightMargin: Style.s(12)
+                                spacing: Style.s(10)
 
                                 Text {
                                     text: String.fromCodePoint(0xF0210) // nf-md-fan
                                     color: (win.fan1Rpm > 0 || win.fan2Rpm > 0) ? Style.green : Style.dim
-                                    font { family: Style.iconFont; pixelSize: 18 }
+                                    font { family: Style.iconFont; pixelSize: Style.s(18) }
                                     Layout.alignment: Qt.AlignVCenter
                                 }
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: 2
+                                    spacing: Style.s(2)
                                     Layout.alignment: Qt.AlignVCenter
                                     Text {
                                         text: "Fans (Dual)"
                                         color: Style.dim
-                                        font { family: Style.font; pixelSize: 10; weight: Font.Medium }
+                                        font { family: Style.font; pixelSize: Style.s(10); weight: Font.Medium }
                                     }
                                     Text {
                                         text: (win.fan1Rpm === 0 && win.fan2Rpm === 0) ? "0 RPM (Silent)" : (win.fan1Rpm + " / " + win.fan2Rpm + " RPM")
                                         color: Style.text
-                                        font { family: Style.font; pixelSize: 12; weight: Font.DemiBold }
+                                        font { family: Style.font; pixelSize: Style.s(12); weight: Font.DemiBold }
                                     }
                                 }
                             }

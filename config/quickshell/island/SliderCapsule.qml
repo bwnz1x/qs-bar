@@ -59,7 +59,7 @@ Item {
             height: width
             radius: width / 2
             color: root.fillColor
-            border { width: 1; color: "#d1d1d6" }
+            border { width: Math.max(1, Style.s(1)); color: "#d1d1d6" }
             z: 2
         }
 

@@ -11,35 +11,35 @@ ColumnLayout {
     property real fraction: 0         // 0..1
     property color barColor: Style.text
 
-    spacing: 5
+    spacing: Style.s(5)
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Style.s(8)
         Text {
-            Layout.preferredWidth: 16
+            Layout.preferredWidth: Style.s(16)
             horizontalAlignment: Text.AlignHCenter
             text: root.icon
             color: root.barColor
-            font { family: Style.iconFont; pixelSize: 13 }
+            font { family: Style.iconFont; pixelSize: Style.s(13) }
             Behavior on color { ColorAnimation { duration: 300 } }
         }
         Text {
             text: root.label
             color: Style.dim
-            font { family: Style.font; pixelSize: 12; weight: Font.Medium }
+            font { family: Style.font; pixelSize: Style.s(12); weight: Font.Medium }
         }
         Item { Layout.fillWidth: true }
         Text {
             text: root.value
             color: Style.text
-            font { family: Style.font; pixelSize: 13; weight: Font.DemiBold }
+            font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
         }
     }
 
     Rectangle {
         Layout.fillWidth: true
-        height: 7; radius: 3.5
+        height: Style.s(7); radius: height / 2
         color: Style.track
         Rectangle {
             height: parent.height; radius: parent.radius
@@ -55,6 +55,6 @@ ColumnLayout {
         Layout.fillWidth: true
         text: root.detail
         color: Style.dim
-        font { family: Style.font; pixelSize: 11; weight: Font.Medium }
+        font { family: Style.font; pixelSize: Style.s(11); weight: Font.Medium }
     }
 }

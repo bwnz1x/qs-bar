@@ -6,10 +6,10 @@ Row {
     property bool playing: true
     property color color: "white"
     property int bars: 5
-    property real maxH: 16
-    property real barW: 3
+    property real maxH: Style.s(16)
+    property real barW: Math.max(1, Math.round(maxH * 0.2))
 
-    spacing: 2
+    spacing: Math.max(1, Math.round(maxH * 0.125))
     height: maxH
 
     Repeater {
@@ -17,12 +17,13 @@ Row {
         delegate: Rectangle {
             id: bar
             required property int index
-            property real h: 3
+            property real minH: Math.max(1, Math.round(wf.maxH * 0.2))
+            property real h: minH
 
             anchors.verticalCenter: parent.verticalCenter
             width: wf.barW
             radius: width / 2
-            height: wf.playing ? h : 3
+            height: wf.playing ? h : minH
             color: wf.color
 
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
@@ -32,7 +33,7 @@ Row {
                 interval: 150 + bar.index * 41
                 running: wf.playing && wf.visible
                 repeat: true
-                onTriggered: bar.h = 4 + Math.random() * (wf.maxH - 4)
+                onTriggered: bar.h = bar.minH + Math.random() * (wf.maxH - bar.minH)
             }
         }
     }

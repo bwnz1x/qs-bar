@@ -3,7 +3,7 @@ import QtQuick
 Text {
     id: btn
     signal clicked()
-    property real size: 20
+    property real size: Style.s(20)
 
     color: Style.text
     font.family: Style.iconFont
@@ -18,7 +18,7 @@ Text {
     MouseArea {
         id: area
         anchors.fill: parent
-        anchors.margins: -6
+        anchors.margins: -Style.s(6)
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: btn.clicked()
