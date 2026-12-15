@@ -9,12 +9,13 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 echo -e "${BLUE}====================================================${NC}"
-echo -e "${BLUE}   Dynamic Island for Hyprland & Niri - Installer   ${NC}"
+echo -e "${BLUE}   qs-bar (YoRHa OS / Dynamic Island) - Installer   ${NC}"
 echo -e "${BLUE}====================================================${NC}"
 
 # Parse Command Line Options
 LEGION_OPT=""
 SCALE_OPT=""
+THEME_OPT=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --enable-legion|--with-legion)
@@ -31,6 +32,22 @@ while [[ $# -gt 0 ]]; do
             ;;
         --scale=*)
             SCALE_OPT="${1#*=}"
+            shift
+            ;;
+        --theme)
+            THEME_OPT="$2"
+            shift 2
+            ;;
+        --theme=*)
+            THEME_OPT="${1#*=}"
+            shift
+            ;;
+        --yorha)
+            THEME_OPT="yorha"
+            shift
+            ;;
+        --island)
+            THEME_OPT="island"
             shift
             ;;
         *)
@@ -102,29 +119,48 @@ if [ "$PKG_MANAGER" = "pacman" ]; then
 fi
 
 # 2. Deploy Configuration Files
-echo -e "\n${BLUE}[2/4] Deploying configuration files...${NC}"
+echo -e "\n${BLUE}[2/4] Selecting bar theme and deploying configuration files...${NC}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET_ISLAND_DIR="$HOME/.config/quickshell/island"
-TARGET_SCRIPTS_DIR="$HOME/.config/hypr/scripts"
 
-# Backup existing island config if present
-if [ -d "$TARGET_ISLAND_DIR" ]; then
-    BACKUP_DIR="$HOME/.config/quickshell/island.backup.$(date +%Y%m%d%H%M%S)"
-    echo -e "${YELLOW}Existing island config found. Backing up to: $BACKUP_DIR${NC}"
-    mv "$TARGET_ISLAND_DIR" "$BACKUP_DIR"
+if [ -n "$THEME_OPT" ]; then
+    BAR_THEME="$THEME_OPT"
+else
+    echo -e "Available themes:"
+    echo -e "  ${YELLOW}1) yorha${NC}  - Full-width YoRHa OS tactical top bar (default)"
+    echo -e "  ${YELLOW}2) island${NC} - Original Apple Dynamic Island 3-pill floating bar"
+    read -rp "Choose theme [yorha/island] (default: yorha): " theme_choice
+    case "${theme_choice,,}" in
+        2|island) BAR_THEME="island" ;;
+        *)        BAR_THEME="yorha" ;;
+    esac
 fi
 
-mkdir -p "$TARGET_ISLAND_DIR"
+if [ "$BAR_THEME" != "yorha" ] && [ "$BAR_THEME" != "island" ]; then
+    echo -e "${RED}Invalid theme '$BAR_THEME'. Use 'yorha' or 'island'.${NC}"
+    exit 1
+fi
+
+TARGET_BAR_DIR="$HOME/.config/quickshell/$BAR_THEME"
+TARGET_SCRIPTS_DIR="$HOME/.config/hypr/scripts"
+
+# Backup existing bar config if present
+if [ -d "$TARGET_BAR_DIR" ]; then
+    BACKUP_DIR="$HOME/.config/quickshell/${BAR_THEME}.backup.$(date +%Y%m%d%H%M%S)"
+    echo -e "${YELLOW}Existing $BAR_THEME config found. Backing up to: $BACKUP_DIR${NC}"
+    mv "$TARGET_BAR_DIR" "$BACKUP_DIR"
+fi
+
+mkdir -p "$TARGET_BAR_DIR"
 mkdir -p "$TARGET_SCRIPTS_DIR"
 
 # Copy files
-cp -r "$REPO_DIR/config/quickshell/island/"* "$TARGET_ISLAND_DIR/"
+cp -r "$REPO_DIR/config/quickshell/$BAR_THEME/"* "$TARGET_BAR_DIR/"
 if [ -d "$REPO_DIR/config/hypr/scripts" ]; then
     cp -r "$REPO_DIR/config/hypr/scripts/"* "$TARGET_SCRIPTS_DIR/"
     chmod +x "$TARGET_SCRIPTS_DIR"/*.sh 2>/dev/null || true
 fi
 
-echo -e "${GREEN}✓ Config files installed to $TARGET_ISLAND_DIR${NC}"
+echo -e "${GREEN}✓ Config files installed to $TARGET_BAR_DIR${NC}"
 echo -e "${GREEN}✓ Helper scripts installed to $TARGET_SCRIPTS_DIR${NC}"
 
 # 3. UI Scaling & Hardware Features
@@ -143,7 +179,7 @@ if [[ "$UI_SCALE" =~ ^\.[0-9]+$ ]]; then
     UI_SCALE="0$UI_SCALE"
 fi
 
-sed -i -E "s/scale:[[:space:]]*[0-9.]+/scale: $UI_SCALE/" "$TARGET_ISLAND_DIR/Style.qml"
+sed -i -E "s/scale:[[:space:]]*[0-9.]+/scale: $UI_SCALE/" "$TARGET_BAR_DIR/Style.qml"
 echo -e "${GREEN}✓ UI scale set to $UI_SCALE in Style.qml.${NC}"
 
 # Lenovo Legion Hardware Controls
@@ -177,28 +213,28 @@ fi
 
 if [ "$ENABLE_LEGION" = true ]; then
     echo -e "${GREEN}✓ Lenovo Legion optimization enabled.${NC}"
-    sed -i "s/enableLegion:.*/enableLegion: true/" "$TARGET_ISLAND_DIR/Style.qml"
+    sed -i "s/enableLegion:.*/enableLegion: true/" "$TARGET_BAR_DIR/Style.qml"
 else
     echo -e "${YELLOW}✓ Lenovo Legion optimization disabled (standard layout).${NC}"
-    sed -i "s/enableLegion:.*/enableLegion: false/" "$TARGET_ISLAND_DIR/Style.qml"
+    sed -i "s/enableLegion:.*/enableLegion: false/" "$TARGET_BAR_DIR/Style.qml"
 fi
 
 # 4. Instructions for Autostart
 echo -e "\n${BLUE}[4/4] Installation Complete!${NC}"
 echo -e "${GREEN}====================================================${NC}"
-echo -e "To start the Dynamic Island right now, run:"
-echo -e "  ${YELLOW}qs -p ~/.config/quickshell/island${NC}"
+echo -e "To start the ${BAR_THEME} bar right now, run:"
+echo -e "  ${YELLOW}qs -p ~/.config/quickshell/${BAR_THEME}${NC}"
 echo -e ""
 echo -e "To autostart on ${BLUE}Hyprland${NC}:"
 echo -e "  If using uwsm:"
-echo -e "    ${YELLOW}hl.exec_cmd(\"uwsm app -- qs -p \" .. os.getenv(\"HOME\") .. \"/.config/quickshell/island\")${NC} (Lua)"
+echo -e "    ${YELLOW}hl.exec_cmd(\"uwsm app -- qs -p \" .. os.getenv(\"HOME\") .. \"/.config/quickshell/${BAR_THEME}\")${NC} (Lua)"
 echo -e "    or in hyprland.conf:"
-echo -e "    ${YELLOW}exec-once = uwsm app -- qs -p ~/.config/quickshell/island${NC}"
+echo -e "    ${YELLOW}exec-once = uwsm app -- qs -p ~/.config/quickshell/${BAR_THEME}${NC}"
 echo -e "  If running standard Hyprland without uwsm:"
-echo -e "    ${YELLOW}exec-once = qs -p ~/.config/quickshell/island${NC}"
+echo -e "    ${YELLOW}exec-once = qs -p ~/.config/quickshell/${BAR_THEME}${NC}"
 echo -e ""
 echo -e "To autostart on ${BLUE}Niri${NC} (in ~/.config/niri/config.kdl):"
-echo -e "  ${YELLOW}spawn-at-startup \"qs\" \"-p\" \"$HOME/.config/quickshell/island\"${NC}"
+echo -e "  ${YELLOW}spawn-at-startup \"qs\" \"-p\" \"$HOME/.config/quickshell/${BAR_THEME}\"${NC}"
 echo -e "  or if using uwsm:"
-echo -e "  ${YELLOW}spawn-at-startup \"uwsm\" \"app\" \"--\" \"qs\" \"-p\" \"$HOME/.config/quickshell/island\"${NC}"
+echo -e "  ${YELLOW}spawn-at-startup \"uwsm\" \"app\" \"--\" \"qs\" \"-p\" \"$HOME/.config/quickshell/${BAR_THEME}\"${NC}"
 echo -e "${GREEN}====================================================${NC}"
