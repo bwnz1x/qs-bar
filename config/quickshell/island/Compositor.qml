@@ -9,8 +9,18 @@ Singleton {
 
     // Compositor detection
     readonly property bool isNiri: Boolean(Quickshell.env("NIRI_SOCKET")) || (Quickshell.env("XDG_CURRENT_DESKTOP") || "").toLowerCase().includes("niri")
-    readonly property bool isHyprland: !isNiri && (Boolean(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")) || (Quickshell.env("XDG_CURRENT_DESKTOP") || "").toLowerCase().includes("hyprland") || (Hyprland.workspaces?.values?.length ?? 0) > 0)
-    readonly property string compositor: isNiri ? "niri" : (isHyprland ? "hyprland" : "unknown")
+    readonly property bool isKde: !isNiri && (
+        Boolean(Quickshell.env("KDE_FULL_SESSION")) ||
+        (Quickshell.env("XDG_CURRENT_DESKTOP") || "").toLowerCase().includes("kde") ||
+        (Quickshell.env("XDG_SESSION_DESKTOP") || "").toLowerCase().includes("plasma") ||
+        (Quickshell.env("DESKTOP_SESSION") || "").toLowerCase().includes("plasma")
+    )
+    readonly property bool isHyprland: !isNiri && !isKde && (
+        Boolean(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")) ||
+        (Quickshell.env("XDG_CURRENT_DESKTOP") || "").toLowerCase().includes("hyprland") ||
+        (Hyprland.workspaces?.values?.length ?? 0) > 0
+    )
+    readonly property string compositor: isNiri ? "niri" : (isKde ? "kde" : (isHyprland ? "hyprland" : "unknown"))
 
     signal workspaceChanged(int id)
 
@@ -143,13 +153,99 @@ Singleton {
         }
     }
 
+    // ───────────────────────── KDE Plasma (KWin) State ─────────────────────────
+    property int kdeFocusedId: 1
+    property int kdeDesktopCount: 4
+
+    readonly property var kdeWsList: {
+        const top = Math.max(5, Math.min(10, root.kdeDesktopCount))
+        const out = []
+        for (let i = 1; i <= top; i++) out.push(i)
+        return out
+    }
+
+    function updateKdeWorkspaces(focused, count) {
+        if (!isNaN(count) && count >= 1) {
+            root.kdeDesktopCount = count
+        }
+        if (!isNaN(focused) && focused >= 1 && focused !== root.kdeFocusedId) {
+            root.kdeFocusedId = focused
+            root.workspaceChanged(focused)
+        }
+    }
+
+    // Continuous DBus signal stream for KWin VirtualDesktopManager
+    Process {
+        id: kdeStream
+        command: [
+            "dbus-monitor",
+            "--session",
+            "type='signal',sender='org.kde.KWin',path='/VirtualDesktopManager'"
+        ]
+        running: root.isKde
+        stdout: SplitParser {
+            onRead: data => {
+                const line = data.trim()
+                if (!line) return
+                if (line.includes("currentChanged") || line.includes("countChanged") || line.includes("desktopCreated") || line.includes("desktopRemoved")) {
+                    if (!kdePoll.running) kdePoll.running = true
+                }
+            }
+        }
+        onExited: {
+            if (root.isKde) kdeRestartTimer.restart()
+        }
+    }
+
+    Timer {
+        id: kdeRestartTimer
+        interval: 1000
+        onTriggered: {
+            if (root.isKde && !kdeStream.running) kdeStream.running = true
+        }
+    }
+
+    // Poll current desktop index (1-based) and total virtual desktop count from KWin DBus
+    Process {
+        id: kdePoll
+        command: [
+            "sh", "-c",
+            "cur=$(qdbus6 org.kde.KWin /KWin org.kde.KWin.currentDesktop 2>/dev/null); " +
+            "[ -z \"$cur\" ] && cur=$(busctl --user call org.kde.KWin /KWin org.kde.KWin currentDesktop 2>/dev/null | awk '{print $2}'); " +
+            "cnt=$(qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.count 2>/dev/null); " +
+            "[ -z \"$cnt\" ] && cnt=$(busctl --user get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager count 2>/dev/null | awk '{print $2}'); " +
+            "echo \"${cur:-1} ${cnt:-4}\""
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.trim().split(/\s+/).map(Number)
+                if (parts.length >= 2) {
+                    root.updateKdeWorkspaces(parts[0], parts[1])
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: 2500
+        running: root.isKde
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (root.isKde && !kdePoll.running) kdePoll.running = true
+        }
+    }
+
     // ───────────────────────── Unified Public API ─────────────────────────
-    readonly property int focusedWorkspaceId: root.isNiri ? root.niriFocusedId : root.hyprFocusedId
-    readonly property var workspaceList: root.isNiri ? root.niriWsList : root.hyprWsList
+    readonly property int focusedWorkspaceId: root.isNiri ? root.niriFocusedId : (root.isKde ? root.kdeFocusedId : root.hyprFocusedId)
+    readonly property var workspaceList: root.isNiri ? root.niriWsList : (root.isKde ? root.kdeWsList : root.hyprWsList)
 
     function isOccupied(idx) {
         if (root.isNiri) {
             return root.niriWorkspaces.some(w => (w.idx === idx || w.id === idx) && w.active_window_id !== null && w.active_window_id !== undefined)
+        }
+        if (root.isKde) {
+            return idx <= root.kdeDesktopCount
         }
         return (Hyprland.workspaces?.values ?? []).some(w => w.id === idx && (w.toplevels?.values?.length ?? 1) > 0)
     }
@@ -158,11 +254,28 @@ Singleton {
         id: dispatchProc
         property var cmd: []
         command: cmd
+        onExited: {
+            if (root.isKde && !kdePoll.running) kdePoll.running = true
+        }
     }
 
     function focusWorkspace(idx) {
         if (root.isNiri) {
             dispatchProc.cmd = ["niri", "msg", "action", "focus-workspace", String(idx)]
+            dispatchProc.running = true
+        } else if (root.isKde) {
+            dispatchProc.cmd = [
+                "sh", "-c",
+                "target=\"$1\"; " +
+                "cnt=$(qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.count 2>/dev/null || echo 1); " +
+                "while [ \"$cnt\" -lt \"$target\" ]; do " +
+                "  qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.createDesktop \"$cnt\" \"Desktop $((cnt + 1))\" >/dev/null 2>&1 || break; " +
+                "  cnt=$((cnt + 1)); " +
+                "done; " +
+                "qdbus6 org.kde.KWin /KWin org.kde.KWin.setCurrentDesktop \"$target\" >/dev/null 2>&1 || " +
+                "busctl --user call org.kde.KWin /KWin org.kde.KWin setCurrentDesktop i \"$target\" >/dev/null 2>&1",
+                "sh", String(idx)
+            ]
             dispatchProc.running = true
         } else {
             // Hyprland Lua dispatcher

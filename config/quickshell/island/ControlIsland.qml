@@ -13,8 +13,8 @@ PanelWindow {
 
     anchors { top: true; right: true }
     margins.right: Style.s(12)
-    implicitWidth: Style.s(420)
-    implicitHeight: Style.s(520)
+    implicitWidth: Style.s(620)
+    implicitHeight: Style.s(720)
     exclusiveZone: -1                     // overlay without displacing windows
     color: "transparent"
     WlrLayershell.namespace: "dynamic-island-control"
@@ -22,14 +22,20 @@ PanelWindow {
     // layer-shell windows get no keyboard input by default; needed for the password box
     WlrLayershell.keyboardFocus: win.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    mask: Region { item: island }
+    mask: Region {
+        regions: [
+            Region { item: island },
+            Region { item: trayIsland }
+        ]
+    }
 
     Component.onCompleted: blReadProc.running = true
 
     // ───────────────────────── Audio (Pipewire) ─────────────────────────
-    readonly property PwNode sink: Pipewire.defaultAudioSink
+    readonly property PwNode sink: AudioService.defaultSink
     readonly property bool audioMuted: sink?.audio?.muted ?? false
     readonly property real audioVolume: sink?.audio?.volume ?? 0
+    property bool audioPickerOpen: false
 
     function volumeIcon() {
         if (audioMuted || audioVolume <= 0) return String.fromCodePoint(0xF0581)
@@ -286,7 +292,15 @@ PanelWindow {
 
     // ───────────────────────── General Actions / DND ─────────────────────────
 
-    property bool dndEnabled: false
+    readonly property bool dndEnabled: NotificationCenter.dndEnabled
+
+    function toggleDnd() {
+        NotificationCenter.dndEnabled = !NotificationCenter.dndEnabled
+        if (NotificationCenter.dndEnabled) {
+            NotificationCenter.isBannerActive = false
+            NotificationCenter.currentBanner = null
+        }
+    }
 
     Process {
         id: toggleWifiPowerProc
@@ -313,10 +327,148 @@ PanelWindow {
 
     Process {
         id: wlogoutProc
-        command: ["wlogout"]
+        command: [
+            "sh", "-c",
+            Compositor.isKde
+                ? "qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptAll 2>/dev/null || wlogout"
+                : "wlogout"
+        ]
+    }
+
+    // ───────────────────────── Quick Utilities (Caffeine, Night Light, Screenshot/Record) ─────────────────────────
+
+    property bool caffeineActive: false
+    Process {
+        id: caffeineProc
+        command: ["systemd-inhibit", "--what=idle", "--who=qs-bar", "--why=Caffeine mode", "sleep", "infinity"]
+        running: win.caffeineActive
+        onExited: win.caffeineActive = false
+    }
+    function toggleCaffeine() {
+        win.caffeineActive = !win.caffeineActive
+    }
+
+    property bool nightLightActive: false
+    Process {
+        id: nightLightCheckProc
+        command: ["sh", "-c", "pgrep -x hyprsunset >/dev/null 2>&1 || pgrep -x wlsunset >/dev/null 2>&1 || pgrep -x gammastep >/dev/null 2>&1"]
+        onExited: code => win.nightLightActive = (code === 0)
+    }
+    Process {
+        id: nightLightToggleProc
+        property bool enable: false
+        command: [
+            "sh", "-c",
+            enable
+                ? "if command -v hyprsunset >/dev/null 2>&1; then nohup hyprsunset -t 4000 >/dev/null 2>&1 & " +
+                  "elif command -v wlsunset >/dev/null 2>&1; then nohup wlsunset -T 4000 >/dev/null 2>&1 & " +
+                  "elif command -v gammastep >/dev/null 2>&1; then nohup gammastep -O 4000 >/dev/null 2>&1 & fi"
+                : "pkill -x hyprsunset 2>/dev/null; pkill -x wlsunset 2>/dev/null; pkill -x gammastep 2>/dev/null; true"
+        ]
+        onExited: nightLightCheckProc.running = true
+    }
+    function toggleNightLight() {
+        nightLightToggleProc.enable = !win.nightLightActive
+        win.nightLightActive = !win.nightLightActive
+        nightLightToggleProc.running = true
+    }
+
+    // Region screenshot (collapses island briefly first so the island isn't captured)
+    Timer {
+        id: screenshotDelayTimer
+        interval: 260
+        onTriggered: screenshotProc.running = true
+    }
+    Process {
+        id: screenshotProc
+        command: [
+            "sh", "-c",
+            "if command -v grim >/dev/null 2>&1 && command -v slurp >/dev/null 2>&1; then " +
+            "  geo=$(slurp 2>/dev/null) || exit 0; " +
+            "  mkdir -p \"$HOME/Pictures/Screenshots\"; " +
+            "  f=\"$HOME/Pictures/Screenshots/shot-$(date +%Y%m%d-%H%M%S).png\"; " +
+            "  grim -g \"$geo\" \"$f\" && (command -v wl-copy >/dev/null 2>&1 && wl-copy < \"$f\" || true) && " +
+            "  notify-send -a qs-bar 'Screenshot saved' \"$f\"; " +
+            "elif command -v hyprshot >/dev/null 2>&1; then " +
+            "  hyprshot -m region; " +
+            "fi"
+        ]
+    }
+    function takeScreenshot() {
+        win.expanded = false
+        screenshotDelayTimer.restart()
+    }
+
+    // Screen recording toggle via wf-recorder (right-click on Screenshot button)
+    Process {
+        id: recordProc
+        command: [
+            "sh", "-c",
+            "mkdir -p \"$HOME/Videos\"; " +
+            "f=\"$HOME/Videos/rec-$(date +%Y%m%d-%H%M%S).mp4\"; " +
+            "wf-recorder -f \"$f\" && notify-send -a qs-bar 'Recording saved' \"$f\""
+        ]
+        onExited: AudioService.screenRecording = false
+    }
+    Process {
+        id: stopRecordProc
+        command: ["pkill", "-INT", "-x", "wf-recorder"]
+        onExited: AudioService.screenRecording = false
+    }
+    function toggleRecording() {
+        if (AudioService.screenRecording) {
+            stopRecordProc.running = true
+        } else {
+            win.expanded = false
+            AudioService.screenRecording = true
+            recordProc.running = true
+        }
     }
 
     // ───────────────────────── Lenovo Legion Controls ─────────────────────────
+
+    property bool hasConservation: false
+    property bool conservationMode: false
+    property string conservationPath: ""
+
+    Process {
+        id: readConservationProc
+        command: ["sh", "-c", "for f in /sys/bus/platform/drivers/ideapad_acpi/*/conservation_mode; do [ -f \"$f\" ] && echo \"$f $(cat \"$f\" 2>/dev/null)\" && exit 0; done; echo \"NONE\""]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const s = text.trim()
+                if (!s || s === "NONE") {
+                    win.hasConservation = false
+                    return
+                }
+                const parts = s.split(/\s+/)
+                if (parts.length >= 2) {
+                    win.hasConservation = true
+                    win.conservationPath = parts[0]
+                    win.conservationMode = parts[1] === "1"
+                }
+            }
+        }
+    }
+
+    Process {
+        id: setConservationProc
+        property string targetVal: "1"
+        command: [
+            "sh", "-c",
+            "f=\"$1\"; v=\"$2\"; " +
+            "if [ -w \"$f\" ]; then printf '%s' \"$v\" > \"$f\"; " +
+            "else pkexec sh -c 'printf \"%s\" \"$2\" > \"$1\"' _ \"$f\" \"$v\"; fi",
+            "sh", win.conservationPath, targetVal
+        ]
+        onExited: readConservationProc.running = true
+    }
+
+    function toggleConservationMode() {
+        if (!win.hasConservation || !win.conservationPath) return
+        setConservationProc.targetVal = win.conservationMode ? "0" : "1"
+        setConservationProc.running = true
+    }
 
     // Power Profile: "power-saver" (blue), "balanced" (white), "performance" (red)
     property string legionPowerProfile: "power-saver"
@@ -370,6 +522,7 @@ PanelWindow {
         interval: 3000; running: Style.enableLegion; repeat: true; triggeredOnStart: true
         onTriggered: {
             if (!readProfileProc.running) readProfileProc.running = true
+            if (!readConservationProc.running) readConservationProc.running = true
             if (win.expanded && !fanRpmProc.running) fanRpmProc.running = true
             if (win.expanded && !blReadProc.running) blReadProc.running = true
         }
@@ -379,15 +532,27 @@ PanelWindow {
 
     // Dynamic width based exactly on content with 28px horizontal padding (14px on each side)
     readonly property int idleW: (typeof idleContent !== "undefined" && idleContent ? idleContent.width : Style.s(100)) + Style.s(28)
+    readonly property int expandedH: {
+        if (win.activeTab !== "actions") return Style.s(420)
+        return Math.max(Style.s(380), expandedMenuCol.implicitHeight + Style.s(32))
+    }
 
     // ───────────────────────── The Island Frame ─────────────────────────
+
+    TrayIsland {
+        id: trayIsland
+        parentWindow: win
+        anchors.right: island.left
+        anchors.rightMargin: Style.s(8)
+        y: Style.gap
+    }
 
     Rectangle {
         id: island
         anchors.right: parent.right
         y: Style.gap
         width: win.expanded ? Style.s(360) : win.idleW
-        height: win.expanded ? (Style.enableLegion ? Style.s(450) : Style.s(360)) : Style.compactH
+        height: win.expanded ? win.expandedH : Style.compactH
         radius: Math.min(height / 2, Style.s(34))
         color: Style.bg
         clip: true
@@ -402,6 +567,7 @@ PanelWindow {
                     expandTimer.restart()
                     if (win.networks.length === 0) listWifiProc.running = true
                     if (!blReadProc.running) blReadProc.running = true
+                    if (!nightLightCheckProc.running) nightLightCheckProc.running = true
                 } else {
                     expandTimer.stop()
                     collapseTimer.restart()
@@ -484,9 +650,10 @@ PanelWindow {
         View {
             active: win.expanded
             width: Style.s(360) - Style.s(32)
-            height: (Style.enableLegion ? Style.s(450) : Style.s(360)) - Style.s(28)
+            height: win.expandedH - Style.s(32)
 
             ColumnLayout {
+                id: expandedMenuCol
                 anchors.fill: parent
                 spacing: Style.s(12)
 
@@ -498,7 +665,7 @@ PanelWindow {
                     // Wi-Fi Tab Button
                     Rectangle {
                         Layout.fillWidth: true
-                        height: Style.s(30)
+                        Layout.preferredHeight: Style.s(30)
                         radius: Style.s(8)
                         color: win.activeTab === "wifi" ? "#2c2c2e" : (wTabMa.containsMouse ? "#1c1c1e" : "transparent")
                         Row {
@@ -529,7 +696,7 @@ PanelWindow {
                     // Bluetooth Tab Button
                     Rectangle {
                         Layout.fillWidth: true
-                        height: Style.s(30)
+                        Layout.preferredHeight: Style.s(30)
                         radius: Style.s(8)
                         color: win.activeTab === "bluetooth" ? "#2c2c2e" : (bTabMa.containsMouse ? "#1c1c1e" : "transparent")
                         Row {
@@ -560,7 +727,7 @@ PanelWindow {
                     // Actions Tab Button
                     Rectangle {
                         Layout.fillWidth: true
-                        height: Style.s(30)
+                        Layout.preferredHeight: Style.s(30)
                         radius: Style.s(8)
                         color: win.activeTab === "actions" ? "#2c2c2e" : (aTabMa.containsMouse ? "#1c1c1e" : "transparent")
                         Row {
@@ -591,7 +758,7 @@ PanelWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    height: Math.max(1, Style.s(1))
+                    Layout.preferredHeight: Math.max(1, Style.s(1))
                     color: Style.track
                 }
 
@@ -857,7 +1024,7 @@ PanelWindow {
                         // Wi-Fi Toggle Button
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: width
+                            Layout.preferredHeight: Style.s(68)
                             radius: Style.s(16)
                             color: win.wifiConnected ? "#243328" : "#1c1c1e"
 
@@ -887,7 +1054,7 @@ PanelWindow {
                         // Bluetooth Toggle Button
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: width
+                            Layout.preferredHeight: Style.s(68)
                             radius: Style.s(16)
                             color: win.btEnabled ? "#1a2c3d" : "#1c1c1e"
 
@@ -914,7 +1081,7 @@ PanelWindow {
                         // Do Not Disturb (DND) Button
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: width
+                            Layout.preferredHeight: Style.s(68)
                             radius: Style.s(16)
                             color: win.dndEnabled ? "#3a2b16" : "#1c1c1e"
 
@@ -934,14 +1101,14 @@ PanelWindow {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: win.dndEnabled = !win.dndEnabled
+                                onClicked: win.toggleDnd()
                             }
                         }
 
                         // Power Options (wlogout) Button
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: width
+                            Layout.preferredHeight: Style.s(68)
                             radius: Style.s(16)
                             color: "#1c1c1e"
 
@@ -969,6 +1136,103 @@ PanelWindow {
                         }
                     }
 
+                    // Second horizontal row of 4 Utility Toggles (Mic Mute, Caffeine, Night Light, Screenshot/Record)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Style.s(10)
+
+                        // Mic Mute Toggle
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Style.s(44)
+                            radius: Style.s(14)
+                            color: AudioService.micMuted ? "#3b1e1e" : (AudioService.micInUse ? "#3a2b16" : "#1c1c1e")
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: Style.s(5)
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: AudioService.micMuted ? "\uf131" : "\uf130"
+                                    color: AudioService.micMuted ? Style.red : (AudioService.micInUse ? Style.orange : Style.text)
+                                    font { family: Style.iconFont; pixelSize: Style.s(14) }
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: AudioService.toggleMicMute()
+                            }
+                        }
+
+                        // Caffeine (Keep Awake) Toggle
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Style.s(44)
+                            radius: Style.s(14)
+                            color: win.caffeineActive ? "#3a2b16" : "#1c1c1e"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "\uf0f4"
+                                color: win.caffeineActive ? Style.orange : Style.text
+                                font { family: Style.iconFont; pixelSize: Style.s(14) }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.toggleCaffeine()
+                            }
+                        }
+
+                        // Night Light Toggle
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Style.s(44)
+                            radius: Style.s(14)
+                            color: win.nightLightActive ? "#3a2b16" : "#1c1c1e"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "\uf186"
+                                color: win.nightLightActive ? Style.orange : Style.text
+                                font { family: Style.iconFont; pixelSize: Style.s(14) }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.toggleNightLight()
+                            }
+                        }
+
+                        // Screenshot (left-click) / Screen Record (right-click)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Style.s(44)
+                            radius: Style.s(14)
+                            color: AudioService.screenRecording ? "#3b1e1e" : "#1c1c1e"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: AudioService.screenRecording ? "\uf04d" : "\uf030"
+                                color: AudioService.screenRecording ? Style.red : Style.text
+                                font { family: Style.iconFont; pixelSize: Style.s(14) }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mouse => {
+                                    if (mouse.button === Qt.RightButton || AudioService.screenRecording) {
+                                        win.toggleRecording()
+                                    } else {
+                                        win.takeScreenshot()
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // Display & Sound Capsule Sliders
                     SliderCapsule {
                         Layout.fillWidth: true
@@ -987,11 +1251,112 @@ PanelWindow {
                         onIconClicked: win.toggleMute()
                     }
 
+                    // Collapsible Audio Output Device Switcher
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: Style.s(32)
+                        radius: Style.s(10)
+                        color: outputPickerMa.containsMouse ? "#242426" : "#1c1c1e"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Style.s(10)
+                            anchors.rightMargin: Style.s(10)
+                            spacing: Style.s(8)
+
+                            Text {
+                                text: "\uf025"
+                                color: Style.dim
+                                font { family: Style.iconFont; pixelSize: Style.s(12) }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: AudioService.sinkDisplayName(win.sink)
+                                color: Style.text
+                                font { family: Style.font; pixelSize: Style.s(11); weight: Font.Medium }
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: win.audioPickerOpen ? "\uf077" : "\uf078"
+                                color: Style.dim
+                                font { family: Style.iconFont; pixelSize: Style.s(10) }
+                            }
+                        }
+
+                        MouseArea {
+                            id: outputPickerMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.audioPickerOpen = !win.audioPickerOpen
+                        }
+                    }
+
+                    // Expanded Output Device List
+                    Rectangle {
+                        visible: win.audioPickerOpen
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.s(100)
+                        radius: Style.s(12)
+                        color: "#151517"
+                        clip: true
+
+                        ListView {
+                            anchors.fill: parent
+                            anchors.margins: Style.s(4)
+                            spacing: Style.s(2)
+                            clip: true
+                            model: AudioService.outputSinks
+
+                            delegate: Rectangle {
+                                id: sinkRow
+                                required property var modelData
+                                readonly property bool isCurrent: win.sink && modelData && win.sink.id === modelData.id
+                                width: ListView.view.width
+                                height: Style.s(28)
+                                radius: Style.s(7)
+                                color: isCurrent ? "#1e2e3d" : (sinkMa.containsMouse ? "#242426" : "transparent")
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Style.s(8)
+                                    anchors.rightMargin: Style.s(8)
+                                    spacing: Style.s(8)
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: AudioService.sinkDisplayName(sinkRow.modelData)
+                                        color: sinkRow.isCurrent ? "#0a84ff" : Style.text
+                                        font { family: Style.font; pixelSize: Style.s(11); weight: sinkRow.isCurrent ? Font.DemiBold : Font.Normal }
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        visible: sinkRow.isCurrent
+                                        text: "\uf00c"
+                                        color: "#0a84ff"
+                                        font { family: Style.iconFont; pixelSize: Style.s(10) }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: sinkMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        AudioService.selectOutputSink(sinkRow.modelData)
+                                        win.audioPickerOpen = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // ── SECTION: LEGION CONTROL ──
                     Rectangle {
                         visible: Style.enableLegion
                         Layout.fillWidth: true
-                        height: Math.max(1, Style.s(1))
+                        Layout.preferredHeight: Math.max(1, Style.s(1))
                         color: Style.track
                         Layout.topMargin: Style.s(4)
                         Layout.bottomMargin: Style.s(2)
@@ -1069,6 +1434,33 @@ PanelWindow {
                                         font { family: Style.font; pixelSize: Style.s(12); weight: Font.DemiBold }
                                     }
                                 }
+                            }
+                        }
+
+                        // 3. Battery Conservation Mode Button (caps charge ~80% for battery longevity)
+                        Rectangle {
+                            visible: win.hasConservation
+                            Layout.preferredWidth: Style.s(60)
+                            Layout.preferredHeight: Style.s(60)
+                            radius: Style.s(14)
+                            color: win.conservationMode ? "#1c3324" : "#1c1c1e"
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: Style.s(38); height: Style.s(38); radius: height / 2
+                                color: win.conservationMode ? Style.green : "#2c2c2e"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "\uf242"
+                                    color: win.conservationMode ? "#000000" : Style.text
+                                    font { family: Style.iconFont; pixelSize: Style.s(15) }
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.toggleConservationMode()
                             }
                         }
                     }

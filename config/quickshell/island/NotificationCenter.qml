@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 
 Singleton {
@@ -11,12 +12,16 @@ Singleton {
     property var currentBanner: null
     property bool isBannerActive: false
     property int bannerStage: 0 // 0: "New Notification", 1: summary + body scrolling
+    property bool dndEnabled: false
+
+    property double lastServerNotifMs: 0
+    property string lastServerSummary: ""
 
     function resolveIcon(icon) {
         if (!icon) return ""
-        if (icon.startsWith("/") || icon.startsWith("file://")) return icon
+        if (icon.startsWith("/") || icon.startsWith("file://") || icon.startsWith("image://")) return icon
         try {
-            return Quickshell.iconPath(icon) || ""
+            return Quickshell.iconPath(icon, true) || ""
         } catch (e) {
             return ""
         }
@@ -74,6 +79,16 @@ Singleton {
         history = history.filter(item => item.id !== id)
     }
 
+    function dismissNotification(item) {
+        if (!item) return
+        try {
+            if (item.rawNotif && typeof item.rawNotif.dismiss === "function") {
+                item.rawNotif.dismiss()
+            }
+        } catch (e) {}
+        removeNotification(item.id)
+    }
+
     function clearAll() {
         history = []
     }
@@ -95,6 +110,21 @@ Singleton {
         removeNotification(item.id)
     }
 
+    function pushEntry(entry) {
+        // Prepend to history
+        root.history = [entry].concat(root.history.slice(0, 49))
+
+        // Trigger Banner display unless Do Not Disturb (DND) is enabled
+        if (!root.dndEnabled) {
+            root.currentBanner = entry
+            root.bannerStage = 0
+            root.isBannerActive = true
+
+            stageTimer.restart()
+            bannerDurationTimer.restart()
+        }
+    }
+
     NotificationServer {
         id: server
         actionsSupported: true
@@ -104,6 +134,9 @@ Singleton {
 
         onNotification: notif => {
             notif.tracked = true
+            root.lastServerNotifMs = Date.now()
+            root.lastServerSummary = notif.summary || ""
+
             const entry = {
                 id: notif.id || Date.now(),
                 appName: notif.appName || "System",
@@ -115,16 +148,64 @@ Singleton {
                 rawNotif: notif
             }
 
-            // Prepend to history
-            root.history = [entry].concat(root.history.slice(0, 49))
+            root.pushEntry(entry)
+        }
+    }
 
-            // Trigger Banner display
-            root.currentBanner = entry
-            root.bannerStage = 0
-            root.isBannerActive = true
+    // On KDE Plasma, plasmashell usually holds org.freedesktop.Notifications.
+    // 1. kde-inhibit --notifications suppresses duplicate corner popups from plasmashell while qs-bar is running.
+    // 2. kdeNotifStream captures org.freedesktop.Notifications.Notify calls on DBus so Dynamic Island banners work seamlessly.
+    Process {
+        id: kdeInhibitProc
+        command: ["kde-inhibit", "--notifications", "sleep", "infinity"]
+        running: Compositor.isKde
+    }
 
-            stageTimer.restart()
-            bannerDurationTimer.restart()
+    Process {
+        id: kdeNotifStream
+        command: [
+            "python3", "-u", "-c",
+            "import subprocess, re, json\n" +
+            "p = subprocess.Popen(['dbus-monitor', '--session', \"type='method_call',interface='org.freedesktop.Notifications',member='Notify'\"], stdout=subprocess.PIPE, text=True)\n" +
+            "strings = []\n" +
+            "in_notify = False\n" +
+            "for line in p.stdout:\n" +
+            "    s = line.strip()\n" +
+            "    if 'interface=org.freedesktop.Notifications' in s and 'member=Notify' in s:\n" +
+            "        in_notify = True\n" +
+            "        strings = []\n" +
+            "    elif in_notify:\n" +
+            "        m = re.match(r'^string \"(.*)\"$', s)\n" +
+            "        if m and len(strings) < 4:\n" +
+            "            strings.append(m.group(1))\n" +
+            "            if len(strings) == 4:\n" +
+            "                print(json.dumps({'appName': strings[0] or 'System', 'appIcon': strings[1] or '', 'summary': strings[2] or '', 'body': strings[3] or ''}), flush=True)\n" +
+            "                in_notify = False\n"
+        ]
+        running: Compositor.isKde
+        stdout: SplitParser {
+            onRead: data => {
+                const line = data.trim()
+                if (!line) return
+                try {
+                    const obj = JSON.parse(line)
+                    // Skip if NotificationServer already handled this exact notification
+                    if (Date.now() - root.lastServerNotifMs < 400 && obj.summary === root.lastServerSummary) {
+                        return
+                    }
+                    const entry = {
+                        id: Date.now() + Math.floor(Math.random() * 1000),
+                        appName: obj.appName || "System",
+                        appIcon: root.resolveIcon(obj.appIcon),
+                        image: "",
+                        summary: obj.summary || "",
+                        body: obj.body || "",
+                        time: new Date(),
+                        rawNotif: null
+                    }
+                    root.pushEntry(entry)
+                } catch (e) {}
+            }
         }
     }
 

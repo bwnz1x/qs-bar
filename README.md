@@ -2,7 +2,14 @@
 
 ![Screenshot](sample/sample1.png)
 
-My quickshell config, for Hyprland and Niri. Takes inspiration from the Apple Dynamic Island design. Auto-detects whether you are running Hyprland or Niri!
+My quickshell configs for Hyprland and Niri. Auto-detects whether you are running Hyprland or Niri!
+
+## Included Themes / Folders
+
+This repository contains two separate bar layouts under `config/quickshell/`:
+
+- **`config/quickshell/island`** — The original Apple Dynamic Island-inspired 3-pill floating bar (`qs -p ~/.config/quickshell/island`).
+- **`config/quickshell/yorha`** — Full-width YoRHa OS tactical top bar (`qs -p ~/.config/quickshell/yorha`) with click-to-open drawers, terminal typewriter reveals, Bunker Dark / Classic Beige toggle, No Idle-Lock (`hypridle` + `systemd-inhibit`), `cliphist` clipboard drawer, OS chip presets (`COMBAT` / `RECON`), native YoRHa power/lock overlay, and Hyprland IPC hooks (`qs -p ~/.config/quickshell/yorha ipc call yorha ...`).
 
 ##  Features
 3 different island each with different usage

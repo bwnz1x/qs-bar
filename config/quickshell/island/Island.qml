@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
@@ -14,7 +13,7 @@ PanelWindow {
     screen: modelData
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: Style.s(380)                       // room for the expanded island (player / dash / notifications)
+    implicitHeight: Style.s(400)                       // room for the expanded island (player / dash / notifications)
     exclusiveZone: Style.compactH + Style.gap * 2
     color: "transparent"
     WlrLayershell.namespace: "dynamic-island"
@@ -129,7 +128,7 @@ PanelWindow {
         volume:        [Style.s(320), Style.s(40)],
         brightness:    [Style.s(320), Style.s(40)],
         player:        [Style.s(430), Style.s(184)],
-        dash:          [Style.s(430), Style.s(150)],
+        dash:          [Style.s(430), Style.s(320)],
         notifications: [Style.s(440), Style.s(320)]
     })
 
@@ -217,7 +216,7 @@ PanelWindow {
             }
         }
 
-        // ── idle: clock • workspace ──
+        // ── idle: clock • live indicators • workspace ──
         View {
             active: win.mode === "idle"
             width: win.sizes.idle[0] - Style.s(32)
@@ -231,7 +230,39 @@ PanelWindow {
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                spacing: Style.s(10)
+                spacing: Style.s(8)
+
+                // Pulsing red dot when screen recording
+                Rectangle {
+                    visible: AudioService.screenRecording
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.s(7); height: Style.s(7); radius: width / 2
+                    color: Style.red
+                    SequentialAnimation on opacity {
+                        running: AudioService.screenRecording
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 1.0; to: 0.25; duration: 700 }
+                        NumberAnimation { from: 0.25; to: 1.0; duration: 700 }
+                    }
+                }
+
+                // Live orange mic-in-use dot (macOS/iOS Dynamic Island style)
+                Rectangle {
+                    visible: AudioService.micInUse
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.s(7); height: Style.s(7); radius: width / 2
+                    color: Style.orange
+                }
+
+                // Subtle DND bell-slash indicator
+                Text {
+                    visible: NotificationCenter.dndEnabled
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "\uf1f6"
+                    color: Style.orange
+                    font { family: Style.iconFont; pixelSize: Style.s(11) }
+                }
+
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: win.wsId
@@ -258,6 +289,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignVCenter
 
                     Image {
+                        id: bannerIcon
                         anchors.fill: parent
                         source: NotificationCenter.currentBanner?.image || NotificationCenter.currentBanner?.appIcon || ""
                         fillMode: Image.PreserveAspectFit
@@ -265,7 +297,7 @@ PanelWindow {
                     }
                     Text {
                         anchors.centerIn: parent
-                        visible: !(NotificationCenter.currentBanner?.image)
+                        visible: bannerIcon.status !== Image.Ready
                         text: "\uf0f3"
                         color: Style.orange
                         font { family: Style.iconFont; pixelSize: Style.s(14) }
@@ -362,11 +394,34 @@ PanelWindow {
                     sourceSize { width: Style.s(64); height: Style.s(64) }
                 }
             }
-            Text {
+            Row {
                 anchors.centerIn: parent
-                text: Qt.formatDateTime(clock.date, "h:mm")
-                color: Style.text
-                font { family: Style.font; pixelSize: Style.s(14); weight: Font.DemiBold }
+                spacing: Style.s(6)
+                Rectangle {
+                    visible: AudioService.screenRecording
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.s(6); height: Style.s(6); radius: width / 2
+                    color: Style.red
+                }
+                Rectangle {
+                    visible: AudioService.micInUse
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.s(6); height: Style.s(6); radius: width / 2
+                    color: Style.orange
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Qt.formatDateTime(clock.date, "h:mm")
+                    color: Style.text
+                    font { family: Style.font; pixelSize: Style.s(14); weight: Font.DemiBold }
+                }
+                Text {
+                    visible: NotificationCenter.dndEnabled
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "\uf1f6"
+                    color: Style.orange
+                    font { family: Style.iconFont; pixelSize: Style.s(10) }
+                }
             }
             Waveform {
                 anchors { right: parent.right; rightMargin: Style.s(4); verticalCenter: parent.verticalCenter }
@@ -606,11 +661,11 @@ PanelWindow {
             }
         }
 
-        // ── expanded: dashboard (no media) ──
+        // ── expanded: dashboard (clock, weather, mini calendar, workspaces) ──
         View {
             active: win.mode === "dash"
-            width: win.sizes.dash[0] - Style.s(48)
-            height: win.sizes.dash[1] - Style.s(36)
+            width: win.sizes.dash[0] - Style.s(44)
+            height: win.sizes.dash[1] - Style.s(32)
 
             ColumnLayout {
                 anchors.fill: parent
@@ -618,39 +673,90 @@ PanelWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    spacing: Style.s(10)
+
                     ColumnLayout {
                         spacing: 0
                         Text {
                             text: Qt.formatDateTime(clock.date, "h:mm")
                             color: Style.text
-                            font { family: Style.font; pixelSize: Style.s(40); weight: Font.Light }
+                            font { family: Style.font; pixelSize: Style.s(36); weight: Font.Light }
                         }
                         Text {
                             text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
                             color: Style.dim
-                            font { family: Style.font; pixelSize: Style.s(13); weight: Font.Medium }
+                            font { family: Style.font; pixelSize: Style.s(12); weight: Font.Medium }
                         }
                     }
+
                     Item { Layout.fillWidth: true }
+
                     ColumnLayout {
-                        spacing: Style.s(8)
+                        spacing: Style.s(4)
                         Layout.alignment: Qt.AlignVCenter
+
+                        // Live weather pill (click to refresh)
+                        Rectangle {
+                            Layout.alignment: Qt.AlignRight
+                            implicitWidth: weatherRow.implicitWidth + Style.s(16)
+                            implicitHeight: Style.s(26)
+                            radius: Style.s(13)
+                            color: weatherMa.containsMouse ? "#2c2c2e" : "#1c1c1e"
+
+                            Row {
+                                id: weatherRow
+                                anchors.centerIn: parent
+                                spacing: Style.s(6)
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: WeatherService.icon
+                                    color: WeatherService.available ? Style.orange : Style.dim
+                                    font { family: Style.iconFont; pixelSize: Style.s(12) }
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: WeatherService.available
+                                          ? (WeatherService.tempC + "°C  ·  " + WeatherService.condition)
+                                          : (WeatherService.loading ? "Updating..." : "Weather")
+                                    color: Style.text
+                                    font { family: Style.font; pixelSize: Style.s(11); weight: Font.Medium }
+                                    elide: Text.ElideRight
+                                    width: Math.min(implicitWidth, Style.s(150))
+                                }
+                            }
+
+                            MouseArea {
+                                id: weatherMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: WeatherService.refresh()
+                            }
+                        }
+
+                        // Volume readout & quick mute
                         RowLayout {
                             Layout.alignment: Qt.AlignRight
                             spacing: Style.s(8)
                             Text {
                                 text: win.muted ? "Muted" : Math.round(win.volume * 100) + "%"
-                                color: Style.text
-                                font { family: Style.font; pixelSize: Style.s(13); weight: Font.DemiBold }
+                                color: Style.dim
+                                font { family: Style.font; pixelSize: Style.s(12); weight: Font.DemiBold }
                             }
                             IconButton {
                                 Layout.preferredWidth: Style.s(20)
-                                text: win.volIcon(); size: Style.s(16)
+                                text: win.volIcon(); size: Style.s(15)
                                 color: win.muted ? Style.dim : Style.text
                                 onClicked: if (win.sink) win.sink.audio.muted = !win.muted
                             }
                         }
                     }
+                }
+
+                // Compact monthly calendar
+                MiniCalendar {
+                    Layout.fillWidth: true
+                    today: clock.date
                 }
 
                 // workspaces
@@ -782,6 +888,7 @@ PanelWindow {
                                         width: Style.s(14); height: Style.s(14)
                                         anchors.verticalCenter: parent.verticalCenter
                                         source: appGroupCol.modelData.appIcon || ""
+                                        fillMode: Image.PreserveAspectFit
                                         visible: status === Image.Ready
                                     }
                                     Text {
@@ -810,6 +917,7 @@ PanelWindow {
 
                                             RowLayout {
                                                 Layout.fillWidth: true
+                                                spacing: Style.s(6)
                                                 Text {
                                                     text: notifCard.modelData.summary || "Notification"
                                                     color: Style.text
@@ -821,6 +929,28 @@ PanelWindow {
                                                     text: Qt.formatDateTime(notifCard.modelData.time, "h:mm ap")
                                                     color: Style.dim
                                                     font { family: Style.font; pixelSize: Style.s(10) }
+                                                }
+                                                Rectangle {
+                                                    Layout.preferredWidth: Style.s(18)
+                                                    Layout.preferredHeight: Style.s(18)
+                                                    radius: Style.s(9)
+                                                    color: dismissMa.containsMouse ? "#3a3a3c" : "transparent"
+                                                    opacity: (notifMa.containsMouse || dismissMa.containsMouse) ? 1.0 : 0.45
+                                                    Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "\uf00d"
+                                                        color: dismissMa.containsMouse ? Style.text : Style.dim
+                                                        font { family: Style.iconFont; pixelSize: Style.s(9) }
+                                                    }
+                                                    MouseArea {
+                                                        id: dismissMa
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: NotificationCenter.dismissNotification(notifCard.modelData)
+                                                    }
                                                 }
                                             }
 
@@ -839,9 +969,17 @@ PanelWindow {
                                         MouseArea {
                                             id: notifMa
                                             anchors.fill: parent
+                                            z: -1
                                             hoverEnabled: true
+                                            acceptedButtons: Qt.LeftButton | Qt.RightButton
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: NotificationCenter.triggerAction(notifCard.modelData)
+                                            onClicked: mouse => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    NotificationCenter.dismissNotification(notifCard.modelData)
+                                                } else {
+                                                    NotificationCenter.triggerAction(notifCard.modelData)
+                                                }
+                                            }
                                         }
                                     }
                                 }
