@@ -100,25 +100,56 @@ Singleton {
         if (Compositor.isHyprland && !activeWinProc.running) activeWinProc.running = true
     }
 
-    // ───────────────────────── Clipboard History (cliphist) ─────────────────────────
+    // ───────────────────────── Clipboard History (cclip / cliphist) ─────────────────────────
     property var clipboardItems: []
     property bool clipboardLoading: false
+    property string clipboardBackend: "cclip"
 
     Process {
         id: clipListProc
-        command: ["sh", "-c", "cliphist list 2>/dev/null | head -n 25"]
+        command: [
+            "sh", "-c",
+            "if command -v cclip >/dev/null 2>&1; then " +
+            "  echo '__BACKEND__:cclip'; cclip list 2>/dev/null | head -n 30; " +
+            "elif command -v cliphist >/dev/null 2>&1; then " +
+            "  echo '__BACKEND__:cliphist'; cliphist list 2>/dev/null | head -n 30; " +
+            "fi"
+        ]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.clipboardLoading = false
                 const lines = text.split("\n").filter(l => l.trim().length > 0)
+                if (lines.length === 0) {
+                    root.clipboardItems = []
+                    return
+                }
+                let backend = root.clipboardBackend
+                let startIdx = 0
+                if (lines[0].startsWith("__BACKEND__:")) {
+                    backend = lines[0].slice("__BACKEND__:".length).trim()
+                    root.clipboardBackend = backend
+                    startIdx = 1
+                }
                 const parsed = []
-                for (let i = 0; i < lines.length; i++) {
-                    const tabIdx = lines[i].indexOf("\t")
-                    if (tabIdx > 0) {
+                for (let i = startIdx; i < lines.length; i++) {
+                    const line = lines[i]
+                    const parts = line.split("\t")
+                    if (backend === "cclip" && parts.length >= 3) {
+                        const id = parts[0].trim()
+                        const mime = parts[1].trim()
+                        let preview = parts.slice(2).join(" ").trim()
+                        if (mime.startsWith("image/")) {
+                            preview = "[IMG] " + preview
+                        } else if (mime === "text/html") {
+                            preview = preview.replace(/<[^>]*>/g, "").trim() || "[HTML]"
+                        }
+                        parsed.push({ raw: line, id: id, mime: mime, preview: preview })
+                    } else if (parts.length >= 2) {
                         parsed.push({
-                            raw: lines[i],
-                            id: lines[i].slice(0, tabIdx),
-                            preview: lines[i].slice(tabIdx + 1).trim()
+                            raw: line,
+                            id: parts[0].trim(),
+                            mime: "",
+                            preview: parts.slice(1).join(" ").trim()
                         })
                     }
                 }
@@ -129,20 +160,28 @@ Singleton {
 
     Process {
         id: clipCopyProc
+        property string targetId: ""
         property string rawEntry: ""
-        command: ["sh", "-c", "printf '%s' \"$1\" | cliphist decode | wl-copy", "sh", rawEntry]
+        command: root.clipboardBackend === "cclip"
+            ? ["cclip", "copy", targetId]
+            : ["sh", "-c", "printf '%s' \"$1\" | cliphist decode | wl-copy", "sh", rawEntry]
     }
 
     Process {
         id: clipDeleteProc
+        property string targetId: ""
         property string rawEntry: ""
-        command: ["sh", "-c", "printf '%s' \"$1\" | cliphist delete", "sh", rawEntry]
+        command: root.clipboardBackend === "cclip"
+            ? ["cclip", "delete", targetId]
+            : ["sh", "-c", "printf '%s' \"$1\" | cliphist delete", "sh", rawEntry]
         onExited: root.refreshClipboard()
     }
 
     Process {
         id: clipWipeProc
-        command: ["cliphist", "wipe"]
+        command: root.clipboardBackend === "cclip"
+            ? ["cclip", "wipe"]
+            : ["cliphist", "wipe"]
         onExited: root.refreshClipboard()
     }
 
@@ -153,6 +192,7 @@ Singleton {
 
     function copyClipboardItem(item) {
         if (!item) return
+        clipCopyProc.targetId = item.id
         clipCopyProc.rawEntry = item.raw
         clipCopyProc.running = true
         activeDrawer = ""
@@ -160,6 +200,7 @@ Singleton {
 
     function deleteClipboardItem(item) {
         if (!item) return
+        clipDeleteProc.targetId = item.id
         clipDeleteProc.rawEntry = item.raw
         clipDeleteProc.running = true
     }
