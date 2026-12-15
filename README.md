@@ -1,6 +1,10 @@
 # qs-bar :3
 
-![Screenshot](sample/sample1.png)
+### YoRHa OS Tactical Top Bar (`config/quickshell/yorha`)
+![YoRHa OS Bar](sample/yorha-bar.jpg)
+
+### Dynamic Island (`config/quickshell/island`)
+![Dynamic Island](sample/sample1.png)
 
 My quickshell configs for Hyprland and Niri. Auto-detects whether you are running Hyprland or Niri!
 
