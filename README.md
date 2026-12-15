@@ -1,6 +1,6 @@
 # qs-bar :3
 
-### YoRHa OS Tactical Top Bar (`config/quickshell/yorha`)
+### Nier Automata Top Bar (`config/quickshell/yorha`)
 ![YoRHa OS Bar](sample/yorha-bar.jpg)
 
 ### Dynamic Island (`config/quickshell/island`)
@@ -13,8 +13,7 @@ My quickshell configs for Hyprland and Niri. Auto-detects whether you are runnin
 This repository contains two separate bar layouts under `config/quickshell/`:
 
 - **`config/quickshell/island`** — The original Apple Dynamic Island-inspired 3-pill floating bar (`qs -p ~/.config/quickshell/island`).
-- **`config/quickshell/yorha`** — Full-width YoRHa OS tactical top bar (`qs -p ~/.config/quickshell/yorha`) with click-to-open drawers, terminal typewriter reveals, Bunker Dark / Classic Beige toggle, No Idle-Lock (`hypridle` + `systemd-inhibit`), `cliphist` clipboard drawer, OS chip presets (`COMBAT` / `RECON`), native YoRHa power/lock overlay, and Hyprland IPC hooks (`qs -p ~/.config/quickshell/yorha ipc call yorha ...`).
-
+- **`config/quickshell/yorha`** — Full-width YoRHa OS tactical top bar (`qs -p ~/.config/quickshell/yorha`) 
 ##  Features
 3 different island each with different usage
 
